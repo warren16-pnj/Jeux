@@ -86,6 +86,17 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--sel);outline-o
 .note{font-size:14px;color:var(--mute);margin:10px 0 0}
 details{margin-top:10px}summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
 details p{font-size:14px;color:var(--mute);margin:0 0 8px}
+.rules{padding:4px 14px 10px}
+.rules summary{min-height:48px;font-size:17px}
+.rules h3{font-size:16px;margin:12px 0 4px}
+.rules p{font-size:15px;color:var(--mute);margin:0 0 8px}.rules p b{color:var(--ink)}
+.rules .cfg{color:var(--ink);font-weight:500}
+.scroll{overflow-x:auto}
+.vals{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin:4px 0 8px}
+.vals th,.vals td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.vals th:first-child,.vals td:first-child{text-align:left}
+.vals thead th{color:var(--mute);font-weight:600}
+.rules.belote .mc,.rules.coinche .mb,.rules.r-full .rcontract,.rules.r-contract .rfull{display:none}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.hand button{transition:none}}
 </style>
@@ -131,6 +142,36 @@ details p{font-size:14px;color:var(--mute);margin:0 0 8px}
   <div id="sumbox" hidden></div>
   <div class="small"><button id="lastBtn" type="button">Dernier pli</button><button id="hint" type="button">Masquer les conseils</button></div>
  </section>
+ <details class="card rules">
+  <summary>Rappel des règles</summary>
+  <p class="cfg" id="rCfg"></p>
+  <h3>Les équipes</h3>
+  <p>Toi et Camille (en face) contre Lucas (à gauche) et Inès (à droite). On joue dans le sens des aiguilles d'une montre. La première équipe qui atteint le score de la partie gagne.</p>
+  <h3>Valeur des cartes</h3>
+  <div class="scroll"><table class="vals"><thead><tr><th>Carte</th><th>Atout</th><th>Hors atout</th><th class="mc">SA</th><th class="mc">TA</th></tr></thead><tbody>
+   <tr><td>Valet</td><td>20</td><td>2</td><td class="mc">2</td><td class="mc">14</td></tr>
+   <tr><td>9</td><td>14</td><td>0</td><td class="mc">0</td><td class="mc">9</td></tr>
+   <tr><td>As</td><td>11</td><td>11</td><td class="mc">19</td><td class="mc">6</td></tr>
+   <tr><td>10</td><td>10</td><td>10</td><td class="mc">10</td><td class="mc">5</td></tr>
+   <tr><td>Roi</td><td>4</td><td>4</td><td class="mc">4</td><td class="mc">3</td></tr>
+   <tr><td>Dame</td><td>3</td><td>3</td><td class="mc">3</td><td class="mc">1</td></tr>
+   <tr><td>8 et 7</td><td>0</td><td>0</td><td class="mc">0</td><td class="mc">0</td></tr>
+  </tbody></table></div>
+  <p><span class="mc">SA = sans atout, TA = tout atout. </span>Ordre à l'atout : valet, 9, as, 10, roi, dame, 8, 7. Hors atout : as, 10, roi, dame, valet, 9, 8, 7. Le dernier pli rapporte 10 (dix de der) : une donne vaut 162 points en tout.</p>
+  <h3>Les enchères</h3>
+  <p class="mb">Une carte est retournée au milieu. <b>1er tour</b> : chacun peut prendre dans la couleur de cette carte, ou passer. <b>2e tour</b> : chacun peut choisir une autre couleur, ou passer. Si personne ne prend, on redistribue. Le preneur reçoit la carte retournée + 2 cartes, les autres 3.</p>
+  <p class="mc">Chacun à son tour annonce un contrat plus haut que le précédent (80, 90… 160, ou capot = faire tous les plis) avec une couleur, sans atout (SA) ou tout atout (TA), ou passe. Après 3 « passe » à la suite, le dernier contrat est joué. L'équipe adverse peut <b>coincher</b> (points du contrat × 2), puis l'équipe qui a annoncé peut <b>surcoincher</b> (× 4). Si tout le monde passe, on redistribue.</p>
+  <h3>Jouer une carte</h3>
+  <p>On doit <b>fournir</b> la couleur demandée. À l'atout, on doit <b>monter</b> (jouer plus fort) si on peut. Si on n'a pas la couleur demandée, on doit <b>couper</b> avec un atout, et <b>surcouper</b> si un adversaire a déjà coupé ; si on ne peut pas monter, on coupe quand même plus bas (sous-couper). Exception : si ton partenaire est maître du pli, tu joues ce que tu veux. Sans atout ni la couleur demandée, on joue ce qu'on veut.</p>
+  <p class="mc">En <b>sans atout</b> : on fournit, sinon on joue ce qu'on veut. En <b>tout atout</b> : on fournit et on monte si on peut.</p>
+  <h3>Annonces et belote</h3>
+  <p>Annoncées au premier pli : tierce (3 cartes qui se suivent dans une couleur) 20, cinquante (4) 50, cent (5) 100, carré de valets 200, de 9 150, d'as, de 10, de rois ou de dames 100. Seule l'équipe qui a la meilleure annonce marque les siennes. <b>Belote-rebelote</b> : roi et dame d'atout dans la même main, 20 points, toujours pour l'équipe qui l'a<span class="mc"> (en tout atout, chaque roi + dame de même couleur compte, et il n'y en a pas en sans atout)</span>.</p>
+  <h3>Le décompte</h3>
+  <p class="mb">Le preneur doit faire plus de points que la défense (belote et annonces comprises). <b>Réussi</b> : chaque équipe marque ses points. <b>Chuté</b> : la défense marque 162 et toutes les annonces. Capot (tous les plis) : 252.</p>
+  <p class="mc rfull">Le preneur doit atteindre son contrat (belote et annonces comprises) et faire plus que la défense. <b>Réussi</b> : preneur = contrat + ses points, défense = ses points. <b>Réussi coinché ou surcoinché</b> : preneur = 160 + contrat × 2 (ou × 4), défense = 0. <b>Chuté</b> : la défense marque 160 + contrat × multiplicateur. Capot fait = 250 points de cartes.</p>
+  <p class="mc rcontract">Le preneur doit atteindre son contrat (belote et annonces comprises) et faire plus que la défense. L'équipe qui gagne la donne marque le contrat × multiplicateur (× 2 coinché, × 4 surcoinché).</p>
+  <p>Dans tous les cas : si le contrat est réussi, chaque équipe marque ses annonces ; s'il est chuté, la défense les marque toutes. La belote-rebelote reste à l'équipe qui l'a.</p>
+ </details>
 </div>
 </div>
 <script>
@@ -420,6 +461,8 @@ function render(){
  if(h.trickNo===0&&G.phase==='play'&&h.annText[0].length&&myTurn)adv=(adv?adv+'<br>':'')+'Tes annonces : <b>'+h.annText[0].join(', ')+'</b>'+(h.annWin===0?' (vous avez la meilleure, elles comptent)':h.annWin===1?' (mais l’autre équipe a mieux)':' (égalité, personne ne marque)')+'.';
  $('msg').textContent=msg;$('adv').innerHTML=adv;
  $('hint').textContent=G.hints?'Masquer les conseils':'Afficher les conseils';
+ const rl=document.querySelector('.rules');rl.classList.remove('belote','coinche','r-full','r-contract');rl.classList.add(G.set.mode,G.set.mode==='coinche'?'r-'+G.set.rule:'r-full');
+ $('rCfg').textContent='Cette partie : '+(G.set.mode==='coinche'?'coinche':'belote classique')+', en '+G.set.target+' points'+(G.set.mode==='coinche'?', décompte « '+(G.set.rule==='full'?'contrat + points faits':'contrat seul')+' »':'')+'.';
  store();
 }
 function drawBid(){
