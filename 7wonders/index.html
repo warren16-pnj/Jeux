@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="7 Wonders">
+<meta name="theme-color" content="#1d2f5c">
+<title>Score 7 Wonders</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* VOICE: lively game night, clear as a score sheet
+   IDEA: the 7 Wonders score pad, one coloured row per card family
+   PICTURE: the live podium of totals, then one player's sheet
+   COLOUR and TYPE: lapis night sky, desert gold, the game's card colours as swatches; system sans, tabular numbers
+   LAYOUT: one column: ranking, player tabs, sheet, full table, settings */
+:root{color-scheme:light dark;
+--sky:light-dark(#1d2f5c,#0f1a35);--pad:light-dark(#fffdf8,#18203a);--ink:light-dark(#1c2233,#eceff7);--mute:light-dark(#5f6677,#a0a8bd);
+--line:light-dark(#e6e2d6,#2c3656);--chip:light-dark(#f1eee4,#232c4b);--gold:#e0a526;--goldd:light-dark(#9a6c0c,#f2c14e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:640px;margin:0 auto;padding:16px max(3vw,12px) 48px}
+h1{font-size:24px;line-height:1.1;color:#fff;margin:4px 4px 12px;display:flex;align-items:center;gap:10px}
+h1 a{margin-left:auto;font-size:14px;font-weight:500;color:#c9d2ea;text-decoration:none}
+.card{background:var(--pad);border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 6px 0 rgba(0,0,0,.22)}
+.card h2{font-size:19px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h2 small{font-weight:500;font-size:14px;color:var(--mute)}
+.rank{list-style:none;margin:0;padding:0}
+.rank li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.rank li:last-child{border:0}
+.rank .pos{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--chip);flex:none}
+.rank li:first-child .pos{background:var(--gold);color:#1d2f5c}
+.rank .nm{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank .nm small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.rank .tot{font-size:clamp(28px,8vw,40px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.rank li:first-child .tot{color:var(--goldd)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;margin-top:14px}
+.tabs button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:22px;background:rgba(255,255,255,.12);color:#fff;font:600 15px system-ui,sans-serif;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--gold);color:#1d2f5c}
+.nmrow{display:flex;gap:8px;margin-bottom:10px}
+.nmrow input{flex:1;min-height:44px;font:600 17px system-ui,sans-serif;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--pad);color:var(--ink)}
+.cat{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.sw{width:14px;height:28px;border-radius:4px;flex:none}
+.cat .lb{flex:1;font-weight:500;line-height:1.25}
+.cat .lb small{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.step{display:flex;align-items:center;gap:4px;flex:none}
+.step button{width:40px;height:44px;border:0;border-radius:10px;background:var(--chip);color:var(--ink);font:600 20px system-ui,sans-serif;cursor:pointer}
+.step input{width:54px;height:44px;text-align:center;font:700 18px system-ui,sans-serif;border:2px solid var(--line);border-radius:10px;background:var(--pad);color:var(--ink);font-variant-numeric:tabular-nums}
+.sci{background:var(--chip);border-radius:12px;padding:8px 10px;margin:8px 0}
+.sci .cat{border-color:rgba(0,0,0,.06)}
+.sci .cat:last-child{border:0}
+.sci .step button{background:var(--pad)}
+.ptot{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;font-weight:600}
+.ptot b{font-size:32px;font-variant-numeric:tabular-nums}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ghost{min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:600 15px system-ui,sans-serif;cursor:pointer}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{color:var(--mute);font-weight:600}
+tfoot td{font-weight:700;border:0}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--gold)}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+.dlg.on{display:flex}.dlg>div{background:var(--pad);border-radius:16px;padding:20px;max-width:340px}
+.dlg p{margin:0 0 14px;font-weight:500}
+.go{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--gold);color:#1d2f5c;font:700 16px system-ui,sans-serif;cursor:pointer}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>7 Wonders <a href="../">Mes jeux</a></h1>
+
+<section class="card"><h2>Classement <small id="sub"></small></h2><ol class="rank" id="rank"></ol></section>
+
+<div class="tabs" id="tabs" role="toolbar" aria-label="Joueurs"></div>
+
+<section class="card" id="sheet"></section>
+
+<section class="card"><h2>Tableau complet</h2><div class="scroll" id="full"></div></section>
+
+<section class="card">
+ <h2>Réglages</h2>
+ <label class="chk"><input type="checkbox" id="xL"> Extension Leaders (cartes blanches)</label>
+ <label class="chk"><input type="checkbox" id="xC"> Extension Cities (cartes noires et dettes)</label>
+ <div class="acts"><button class="ghost" id="reset">Nouvelle partie</button></div>
+ <p class="note">« Nouvelle partie » remet les points à zéro et garde les joueurs. En cas d'égalité, le joueur qui a le plus de pièces gagne.</p>
+</section>
+</div>
+
+<div class="dlg" id="dlg"><div><p>Remettre tous les points à zéro ? Les joueurs sont conservés.</p><div class="acts"><button class="go" id="yes" style="flex:1">Oui</button><button class="ghost" id="no" style="flex:1">Annuler</button></div></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='7wonders-v1';
+const CATS=[
+ {k:'mil',l:'Militaire',h:'Jetons de victoire et de défaite',c:'#d8342c',neg:true},
+ {k:'coins',l:'Trésor',h:'Nombre de pièces : 1 point par 3 pièces',c:'#c9a227'},
+ {k:'wonder',l:'Merveille',h:'Étapes construites',c:'#8a7a5c'},
+ {k:'civil',l:'Bâtiments civils',h:'Cartes bleues',c:'#2f6fd6'},
+ {k:'comm',l:'Commerce',h:'Cartes jaunes',c:'#f0b90b'},
+ {k:'guild',l:'Guildes',h:'Cartes violettes',c:'#7b4fb8'},
+ {k:'lead',l:'Leaders',h:'Cartes blanches',c:'#cfd3dc',x:'L'},
+ {k:'city',l:'Cities',h:'Cartes noires',c:'#222',x:'C'},
+ {k:'debt',l:'Dettes',h:'Jetons de dette (points perdus)',c:'#555',x:'C'}
+];
+const SCI=[['c','Compas'],['g','Engrenages'],['t','Tablettes'],['w','Jokers'],];
+const blank=n=>({name:n,v:{mil:0,coins:0,wonder:0,civil:0,comm:0,guild:0,lead:0,city:0,debt:0},s:{c:0,g:0,t:0,w:0}});
+let S={players:[blank('Joueur 1'),blank('Joueur 2'),blank('Joueur 3')],ext:{L:false,C:false},cur:0};
+try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&Array.isArray(j.players)&&j.players.length)S=Object.assign(S,j)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const on=c=>!c.x||S.ext[c.x];
+
+function sciPts(s){
+ let best=0;const w=Math.max(0,s.w|0);
+ for(let a=0;a<=w;a++)for(let b=0;a+b<=w;b++){
+  const x=s.c+a,y=s.g+b,z=s.t+w-a-b;
+  best=Math.max(best,x*x+y*y+z*z+7*Math.min(x,y,z));
+ }
+ return best;
+}
+function parts(p){
+ const v=p.v,o={mil:v.mil,coins:Math.floor(Math.max(0,v.coins)/3),wonder:v.wonder,civil:v.civil,comm:v.comm,guild:v.guild,sci:sciPts(p.s)};
+ if(S.ext.L)o.lead=v.lead;
+ if(S.ext.C){o.city=v.city;o.debt=-Math.abs(v.debt)}
+ return o;
+}
+const total=p=>Object.values(parts(p)).reduce((a,b)=>a+b,0);
+
+function stepper(id,val,label){
+ return `<div class="step"><button type="button" data-d="-1" data-f="${id}" aria-label="Moins ${esc(label)}">−</button><input type="number" inputmode="numeric" id="${id}" value="${val}" aria-label="${esc(label)}"><button type="button" data-d="1" data-f="${id}" aria-label="Plus ${esc(label)}">+</button></div>`;
+}
+function drawRank(){
+ const list=S.players.map((p,i)=>({i,n:p.name,t:total(p),c:p.v.coins})).sort((a,b)=>b.t-a.t||b.c-a.c);
+ $('rank').innerHTML=list.map((r,k)=>`<li><span class="pos">${k+1}</span><span class="nm">${esc(r.n)}<small>${r.c} pièce${r.c>1?'s':''}</small></span><span class="tot">${r.t}</span></li>`).join('');
+ $('sub').textContent=S.players.length+' joueurs';
+}
+function drawTabs(){
+ $('tabs').innerHTML=S.players.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===S.cur}">${esc(p.name)}</button>`).join('')+(S.players.length<8?'<button type="button" data-add="1">+ Joueur</button>':'');
+}
+function drawSheet(){
+ const p=S.players[S.cur],pt=parts(p);
+ let h=`<div class="nmrow"><input id="pname" value="${esc(p.name)}" maxlength="20" aria-label="Nom du joueur">${S.players.length>2?'<button class="ghost" id="del" type="button">Retirer</button>':''}</div>`;
+ for(const c of CATS){
+  if(!on(c))continue;
+  if(c.k==='guild'){h+=sciBlock(p)}
+  const sub=c.k==='coins'?`${p.v.coins} pièces = ${pt.coins} pt${pt.coins>1?'s':''}`:c.h;
+  h+=`<div class="cat"><span class="sw" style="background:${c.c}"></span><span class="lb">${c.l}<small id="h-${c.k}">${esc(sub)}</small></span>${stepper('f-'+c.k,p.v[c.k],c.l)}</div>`;
+ }
+ h+=`<div class="ptot"><span>Total de ${esc(p.name)}</span><b id="ptot">${total(p)}</b></div>`;
+ $('sheet').innerHTML=h;
+}
+function sciBlock(p){
+ let h=`<div class="sci"><div class="cat" style="border:0;padding-top:0"><span class="sw" style="background:#2e9a4f"></span><span class="lb">Sciences<small>Cartes vertes : carrés + 7 par série de 3</small></span><b id="sciP" style="font-size:22px">${sciPts(p.s)}</b></div>`;
+ for(const [k,l] of SCI)h+=`<div class="cat"><span class="lb">${l}${k==='w'?'<small>Symbole au choix (guilde, Babylone…)</small>':''}</span>${stepper('s-'+k,p.s[k],l)}</div>`;
+ return h+'</div>';
+}
+function drawFull(){
+ const rows=[...CATS.filter(c=>c.k!=='guild'&&on(c)).map(c=>[c.k,c.l]),['guild','Guildes'],['sci','Sciences']];
+ const order=['mil','coins','wonder','civil','comm','guild','sci','lead','city','debt'];
+ const R=order.map(k=>rows.find(r=>r[0]===k)).filter(Boolean);
+ const P=S.players.map(parts);
+ $('full').innerHTML=`<table><thead><tr><th></th>${S.players.map(p=>`<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${R.map(([k,l])=>`<tr><td>${l}</td>${P.map(o=>`<td>${o[k]??0}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><td>Total</td>${S.players.map(p=>`<td>${total(p)}</td>`).join('')}</tr></tfoot></table>`;
+}
+function refresh(){ // light update while typing, keeps focus
+ const p=S.players[S.cur],pt=parts(p);
+ $('ptot').textContent=total(p);
+ const sp=$('sciP');if(sp)sp.textContent=sciPts(p.s);
+ const hc=$('h-coins');if(hc)hc.textContent=`${p.v.coins} pièces = ${pt.coins} pt${pt.coins>1?'s':''}`;
+ drawRank();drawFull();save();
+}
+function drawAll(){S.cur=Math.min(S.cur,S.players.length-1);drawRank();drawTabs();drawSheet();drawFull();$('xL').checked=S.ext.L;$('xC').checked=S.ext.C}
+
+function setField(id,val,rerender){
+ const p=S.players[S.cur];let n=Math.round(Number(val));if(!isFinite(n))n=0;
+ if(id.startsWith('s-')){p.s[id.slice(2)]=Math.max(0,n)}
+ else{const k=id.slice(2),c=CATS.find(c=>c.k===k);p.v[k]=c.neg?n:Math.max(0,n)}
+ if(rerender){const inp=$(id);if(inp)inp.value=id.startsWith('s-')?p.s[id.slice(2)]:p.v[id.slice(2)]}
+ refresh();
+}
+$('sheet').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-f]');
+ if(b){const inp=$(b.dataset.f);setField(b.dataset.f,Number(inp.value||0)+Number(b.dataset.d),true);return}
+ if(e.target.id==='del'){S.players.splice(S.cur,1);S.cur=Math.max(0,S.cur-1);save();drawAll()}
+});
+$('sheet').addEventListener('input',e=>{
+ const t=e.target;
+ if(t.id==='pname'){S.players[S.cur].name=t.value.trim()||('Joueur '+(S.cur+1));drawTabs();refresh();return}
+ if(t.id&&(t.id.startsWith('f-')||t.id.startsWith('s-'))&&t.value!==''&&t.value!=='-')setField(t.id,t.value,false);
+});
+$('sheet').addEventListener('change',e=>{const t=e.target;if(t.id&&(t.id.startsWith('f-')||t.id.startsWith('s-')))setField(t.id,t.value||0,true)});
+$('sheet').addEventListener('focusin',e=>{if(e.target.type==='number')e.target.select()});
+$('tabs').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.add){S.players.push(blank('Joueur '+(S.players.length+1)));S.cur=S.players.length-1}
+ else S.cur=Number(b.dataset.i);
+ save();drawAll();
+});
+$('xL').addEventListener('change',e=>{S.ext.L=e.target.checked;save();drawAll()});
+$('xC').addEventListener('change',e=>{S.ext.C=e.target.checked;save();drawAll()});
+$('reset').addEventListener('click',()=>$('dlg').classList.add('on'));
+$('no').addEventListener('click',()=>$('dlg').classList.remove('on'));
+$('yes').addEventListener('click',()=>{S.players=S.players.map(p=>blank(p.name));S.cur=0;save();$('dlg').classList.remove('on');drawAll()});
+drawAll();
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+}
+</script>
+</body>
+</html>
