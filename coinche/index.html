@@ -79,7 +79,10 @@ td .x{border:0;background:none;color:var(--mute);font-size:18px;min-width:36px;m
 .dlg p{margin:0 0 14px;font-weight:500}
 .anl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .anl button{min-height:36px;padding:0 10px;border:2px solid var(--line);border-radius:18px;background:transparent;color:var(--ink);font:500 14px Barlow,sans-serif;cursor:pointer}
-.rules{font-size:14px;color:var(--mute);margin-top:10px}
+.rules{font-size:14px;color:var(--mute);margin-top:4px}
+.hbtn{margin-left:auto;font:500 15px Barlow,sans-serif;color:#d9e8de;background:none;border:0;min-height:40px;cursor:pointer}
+.go.alt{background:var(--ink);color:var(--pad)}
+.rsum{margin:0;font-size:16px;line-height:1.5}.rsum b{font:700 22px "Barlow Condensed",sans-serif}
 .rules summary{cursor:pointer;font-weight:600;min-height:32px}
 @media(max-width:600px){.set{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
@@ -87,8 +90,25 @@ td .x{border:0;background:none;color:var(--mute);font-size:18px;min-width:36px;m
 </head>
 <body>
 <div class="wrap">
-<h1><svg viewBox="0 0 24 24"><path fill="#ff5a6e" d="M12 21s-7.5-4.6-9.4-9.3C1.2 8.2 3.4 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.6 0 5.8 3.7 4.4 7.2C19.5 16.4 12 21 12 21z"/></svg><span id="ttl">Compteur de coinche</span></h1>
+<h1><svg viewBox="0 0 24 24"><path fill="#ff5a6e" d="M12 21s-7.5-4.6-9.4-9.3C1.2 8.2 3.4 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.6 0 5.8 3.7 4.4 7.2C19.5 16.4 12 21 12 21z"/></svg><span id="ttl">Compteur de coinche</span><button id="toSetup" class="hbtn" type="button" hidden>Réglages</button></h1>
 
+<section class="card" id="setup">
+ <h2>Nouvelle partie</h2>
+ <div class="set">
+  <label>Équipe 1<input id="iA" maxlength="20"></label>
+  <label>Équipe 2<input id="iB" maxlength="20"></label>
+  <label>Jeu<select id="iMode"><option value="coinche">Coinche</option><option value="belote">Belote classique</option></select></label>
+  <label>Partie en<select id="iTarget"><option>500</option><option>1000</option><option>1500</option><option>2000</option><option>3000</option></select></label>
+  <label id="lRule">Décompte (coinche)<select id="iRule"><option value="full">Contrat + points faits</option><option value="contract">Contrat seul</option></select></label>
+ </div>
+ <button class="go" id="startBtn" type="button">Commencer la partie</button>
+</section>
+<section class="card" id="resume" hidden>
+ <h2 id="rTitle">Partie en cours</h2>
+ <p class="rsum" id="rSum"></p>
+ <button class="go alt" id="resumeBtn" type="button">Reprendre la partie</button>
+</section>
+<div id="game" hidden>
 <div class="board">
  <div class="team a" id="tA"><div class="nm" id="nA"></div><div class="sc" id="sA">0</div><div class="bar"><i id="bA"></i></div></div>
  <div class="team b" id="tB"><div class="nm" id="nB"></div><div class="sc" id="sB">0</div><div class="bar"><i id="bB"></i></div></div>
@@ -123,15 +143,8 @@ td .x{border:0;background:none;color:var(--mute);font-size:18px;min-width:36px;m
 </section>
 
 <section class="card">
- <h2>Réglages</h2>
- <div class="set">
-  <label>Équipe 1<input id="iA" maxlength="20"></label>
-  <label>Équipe 2<input id="iB" maxlength="20"></label>
-  <label>Jeu<select id="iMode"><option value="coinche">Coinche</option><option value="belote">Belote classique</option></select></label>
-  <label>Partie en<select id="iTarget"><option>500</option><option>1000</option><option>1500</option><option>2000</option><option>3000</option></select></label>
-  <label id="lRule">Décompte (coinche)<select id="iRule"><option value="full">Contrat + points faits</option><option value="contract">Contrat seul</option></select></label>
- </div>
- <details class="rules"><summary>Règles de calcul utilisées</summary>
+ <h2>Règles de calcul</h2>
+ <details class="rules"><summary>Afficher les règles utilisées</summary>
   <p><b>Coinche, « contrat + points »</b> : le preneur réussit s'il atteint son contrat (belote comprise) et fait plus que la défense. Réussi : preneur = contrat + ses points, défense = ses points. Réussi coinché ou surcoinché : preneur = 160 + contrat × 2 ou × 4, défense = 0. Chuté : défense = 160 + contrat × multiplicateur. Capot fait = 250 points de cartes.</p>
   <p><b>Coinche, « contrat seul »</b> : l'équipe gagnante marque le contrat × multiplicateur.</p>
   <p><b>Belote classique</b> : le preneur doit faire plus que la défense (belote comprise). Réussi : chacun marque ses points. Chuté : la défense marque 162. Capot = 252.</p>
@@ -141,16 +154,22 @@ td .x{border:0;background:none;color:var(--mute);font-size:18px;min-width:36px;m
 </section>
 </div>
 
-<div class="dlg" id="dlg"><div><p>Effacer la partie en cours et repartir de zéro ?</p><div class="acts"><button class="go" id="yes" style="margin:0;flex:1">Oui, effacer</button><button class="ghost" id="no" style="flex:1">Annuler</button></div></div></div>
+</div>
+
+<div class="dlg" id="dlg"><div><p id="dlgTxt">Une partie est en cours. La remplacer par une nouvelle partie ? Elle sera effacée.</p><div class="acts"><button class="go" id="yes" style="margin:0;flex:1">Oui, nouvelle partie</button><button class="ghost" id="no" style="flex:1">Annuler</button></div></div></div>
 
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='coinche-v1';
-let S={names:['Nous','Eux'],mode:'coinche',target:1000,rule:'full',rounds:[]};
-try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&Array.isArray(j.rounds))S=Object.assign(S,j)}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let S=null,N={names:['Nous','Eux'],mode:'coinche',target:1000,rule:'full'};
+try{const j=JSON.parse(localStorage.getItem(KEY));
+ if(j&&j.v===2){S=j.game||null;if(j.next)N=Object.assign(N,j.next)}
+ else if(j&&Array.isArray(j.rounds)){S=Object.assign({names:['Nous','Eux'],mode:'coinche',target:1000,rule:'full'},j);N={names:S.names.slice(),mode:S.mode,target:S.target,rule:S.rule};if(!S.rounds.length)S=null}
+}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({v:2,game:S,next:N}))}catch(e){}};
+let view='setup';
 let R={taker:0,contract:80,mult:1,pts:82,capot:false,belote:-1,ann:[],annTeam:0};
 const CONTRACTS=[80,90,100,110,120,130,140,150,160,250];
 const ANN=[['Tierce',20],['Cinquante',50],['Cent',100],['Carré (A, 10, R, D)',100],['Carré de 9',150],['Carré de valets',200]];
@@ -189,7 +208,7 @@ function drawRound(){
  seg($('gAnnTeam'),[[0,'Pour '+S.names[0]],[1,'Pour '+S.names[1]]],'annTeam');
  $('gAnn').innerHTML=ANN.map(([l,v],i)=>`<button type="button" data-i="${i}">+ ${esc(l)} ${v}</button>`).join('');
  $('anl').innerHTML=R.ann.map((a,i)=>`<button type="button" data-i="${i}" aria-label="Retirer">${esc(S.names[a[0]])} · ${esc(a[2])} ${a[1]} ×</button>`).join('');
- $('rContract').hidden=!coinche;$('rMult').hidden=!coinche;$('lRule').hidden=!coinche;
+ $('rContract').hidden=!coinche;$('rMult').hidden=!coinche;
  $('pts').value=R.capot?'':R.pts;$('rng').value=R.pts;$('pts').disabled=$('rng').disabled=R.capot;
  $('capot').checked=R.capot;
  $('def').textContent=R.capot?'Capot : la défense n’a aucun pli.':`Défense : ${162-R.pts} points`;
@@ -198,7 +217,17 @@ function drawRound(){
  $('pv').textContent=`${S.names[0]} +${out[0]} · ${S.names[1]} +${out[1]}`;
  $('mno').textContent='n° '+(S.rounds.length+1);
 }
+function drawSetup(){
+ $('setup').hidden=view!=='setup';$('resume').hidden=view!=='setup'||!S;$('game').hidden=view!=='game';$('toSetup').hidden=view!=='game';
+ $('iA').value=N.names[0];$('iB').value=N.names[1];$('iMode').value=N.mode;$('iTarget').value=String(N.target);$('iRule').value=N.rule;$('lRule').hidden=N.mode!=='coinche';
+ if(view==='setup'){$('ttl').textContent='Compteur de coinche';
+  if(S){const[a,b]=totals(),done=Math.max(a,b)>=S.target&&a!==b;
+   $('rTitle').textContent=done?'Dernière partie (terminée)':'Partie en cours';
+   $('rSum').innerHTML=esc(S.names[0])+' <b>'+a+'</b> · '+esc(S.names[1])+' <b>'+b+'</b><br>'+(S.mode==='coinche'?'Coinche':'Belote classique')+', partie en '+S.target+' · '+S.rounds.length+' manche'+(S.rounds.length>1?'s':'');
+   $('resumeBtn').textContent=done?'Revoir la partie':'Reprendre la partie'}}
+}
 function drawAll(){
+ drawSetup();if(view!=='game'||!S)return;
  const [a,b]=totals(),T=S.target;
  $('nA').textContent=S.names[0];$('nB').textContent=S.names[1];
  $('sA').textContent=a;$('sB').textContent=b;
@@ -208,7 +237,6 @@ function drawAll(){
  const w=$('win'),done=Math.max(a,b)>=T&&a!==b;
  w.classList.toggle('on',done);
  w.textContent=done?`${S.names[a>b?0:1]} gagne la partie, ${Math.max(a,b)} à ${Math.min(a,b)} !`:'';
- $('iA').value=S.names[0];$('iB').value=S.names[1];$('iMode').value=S.mode;$('iTarget').value=String(T);$('iRule').value=S.rule;
  $('cnt').textContent=S.rounds.length?S.rounds.length+' manche'+(S.rounds.length>1?'s':''):'';
  if(!S.rounds.length){$('hist').innerHTML='<div class="empty">Aucune manche pour l’instant.</div>'}
  else{
@@ -237,15 +265,19 @@ $('add').addEventListener('click',()=>{
  drawAll();window.scrollTo({top:0,behavior:'smooth'});
 });
 $('hist').addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)return;S.rounds.splice(Number(b.dataset.i),1);save();drawAll()});
-$('undo').addEventListener('click',()=>{S.rounds.pop();save();drawAll()});
-$('reset').addEventListener('click',()=>$('dlg').classList.add('on'));
+$('undo').addEventListener('click',()=>{if(S)S.rounds.pop();save();drawAll()});
+$('reset').addEventListener('click',()=>{view='setup';drawAll();window.scrollTo({top:0})});
+$('toSetup').addEventListener('click',()=>{view='setup';drawAll();window.scrollTo({top:0})});
+$('resumeBtn').addEventListener('click',()=>{if(!S)return;view='game';drawAll();window.scrollTo({top:0})});
+const startNew=()=>{S={names:N.names.slice(),mode:N.mode,target:N.target,rule:N.rule,rounds:[]};R=Object.assign(R,{taker:0,contract:80,mult:1,pts:82,capot:false,belote:-1,ann:[],annTeam:0});save();view='game';drawAll();window.scrollTo({top:0})};
+$('startBtn').addEventListener('click',()=>{const busy=S&&S.rounds.length&&!(Math.max(...totals())>=S.target&&totals()[0]!==totals()[1]);if(busy){$('dlg').classList.add('on');return}startNew()});
 $('no').addEventListener('click',()=>$('dlg').classList.remove('on'));
-$('yes').addEventListener('click',()=>{S.rounds=[];save();$('dlg').classList.remove('on');drawAll()});
-$('iA').addEventListener('input',e=>{S.names[0]=e.target.value.trim()||'Équipe 1';save();drawAll()});
-$('iB').addEventListener('input',e=>{S.names[1]=e.target.value.trim()||'Équipe 2';save();drawAll()});
-$('iMode').addEventListener('change',e=>{S.mode=e.target.value;save();drawAll()});
-$('iTarget').addEventListener('change',e=>{S.target=Number(e.target.value);save();drawAll()});
-$('iRule').addEventListener('change',e=>{S.rule=e.target.value;save();drawAll()});
+$('yes').addEventListener('click',()=>{$('dlg').classList.remove('on');startNew()});
+$('iA').addEventListener('input',e=>{N.names[0]=e.target.value.trim()||'Équipe 1';save()});
+$('iB').addEventListener('input',e=>{N.names[1]=e.target.value.trim()||'Équipe 2';save()});
+$('iMode').addEventListener('change',e=>{N.mode=e.target.value;save();drawSetup()});
+$('iTarget').addEventListener('change',e=>{N.target=Number(e.target.value);save()});
+$('iRule').addEventListener('change',e=>{N.rule=e.target.value;save()});
 drawAll();
 if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 }

@@ -1,5 +1,5 @@
 // Change ce numéro à chaque mise à jour de l'app pour forcer le rafraîchissement.
-const CACHE = 'coinche-v1';
+const CACHE = 'coinche-v2';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
