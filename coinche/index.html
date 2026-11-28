@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0e4a34">
+<title>Compteur de coinche</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Coinche">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, tactile, game night at the kitchen table
+   IDEA: the felt card mat with a scorepad lying on it
+   PICTURE: the two big running scores with a race bar toward the target
+   COLOUR and TYPE: felt green field, ivory pad, card red accent; Barlow Condensed numbers + Barlow
+   LAYOUT: one column: scoreboard, round sheet, history, settings */
+:root{color-scheme:light dark;
+--felt:light-dark(#0e4a34,#0a2e21);--felt2:light-dark(#12603f,#0e3d2c);
+--pad:light-dark(#fbfaf5,#18211d);--ink:light-dark(#1b1f1d,#ecefe9);--mute:light-dark(#5d6661,#9aa69f);
+--line:light-dark(#e1e0d6,#2b3832);--red:light-dark(#c8102e,#ff5a6e);--chip:light-dark(#eeede4,#223029);
+--ok:light-dark(#0e7a4c,#4fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--felt);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;
+background-image:radial-gradient(ellipse at 50% 0,var(--felt2),transparent 70%)}
+.wrap{max-width:640px;margin:0 auto;padding:16px max(3vw,12px) 48px}
+h1{font:700 22px/1.1 "Barlow Condensed",sans-serif;color:#f4f1e6;margin:4px 4px 12px;letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+h1 svg{width:22px;height:22px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.team{background:var(--pad);border-radius:16px;padding:14px 16px 16px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.team .nm{font-weight:600;color:var(--mute);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team .sc{font:700 clamp(48px,15vw,76px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.team.lead .sc{color:var(--red)}
+.bar{height:8px;border-radius:4px;background:var(--chip);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--red);border-radius:4px;transition:width .4s}
+.team.b .bar i{background:var(--ok)}
+.tgt{font-size:13px;color:var(--mute);margin-top:6px}
+.win{margin-top:10px;background:#f4f1e6;color:#0e4a34;border-radius:12px;padding:12px 16px;font-weight:600;display:none}
+.win.on{display:block}
+.card{background:var(--pad);border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.card h2{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h2 small{font:500 14px Barlow,sans-serif;color:var(--mute)}
+.row{margin-bottom:14px}.lab{font-size:14px;font-weight:600;color:var(--mute);margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:var(--chip);color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer}
+.seg.n button{flex:1 0 56px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--pad)}
+.seg button.r[aria-pressed=true]{background:var(--red);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.pts{display:flex;gap:10px;align-items:center}
+.pts input[type=number]{width:96px;min-height:48px;font:700 24px "Barlow Condensed",sans-serif;text-align:center;border:2px solid var(--line);border-radius:10px;background:var(--pad);color:var(--ink)}
+.pts input[type=range]{flex:1;accent-color:var(--red);height:44px}
+.hint{font-size:14px;color:var(--mute);margin-top:4px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500}
+.chk input{width:22px;height:22px;accent-color:var(--red)}
+.prev{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px dashed var(--line);padding-top:12px;margin-top:4px;flex-wrap:wrap}
+.prev b{font:700 24px "Barlow Condensed",sans-serif;white-space:nowrap}
+.verdict{font-weight:600}.verdict.ok{color:var(--ok)}.verdict.ko{color:var(--red)}
+.go{width:100%;min-height:52px;margin-top:12px;border:0;border-radius:12px;background:var(--red);color:#fff;font:700 20px "Barlow Condensed",sans-serif;letter-spacing:.02em;cursor:pointer}
+.ghost{min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td:nth-child(2),th:nth-child(2){text-align:left}
+td.t{font-size:13px;color:var(--mute)}
+td .x{border:0;background:none;color:var(--mute);font-size:18px;min-width:36px;min-height:36px;cursor:pointer}
+.empty{color:var(--mute);text-align:center;padding:16px 0}
+.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.set label{font-size:14px;font-weight:600;color:var(--mute)}
+.set input,.set select{display:block;width:100%;margin-top:4px;min-height:44px;font:500 16px Barlow,sans-serif;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:var(--pad);color:var(--ink)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+.dlg.on{display:flex}.dlg div{background:var(--pad);border-radius:16px;padding:20px;max-width:340px}
+.dlg p{margin:0 0 14px;font-weight:500}
+.anl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.anl button{min-height:36px;padding:0 10px;border:2px solid var(--line);border-radius:18px;background:transparent;color:var(--ink);font:500 14px Barlow,sans-serif;cursor:pointer}
+.rules{font-size:14px;color:var(--mute);margin-top:10px}
+.rules summary{cursor:pointer;font-weight:600;min-height:32px}
+@media(max-width:600px){.set{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1><svg viewBox="0 0 24 24"><path fill="#ff5a6e" d="M12 21s-7.5-4.6-9.4-9.3C1.2 8.2 3.4 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.6 0 5.8 3.7 4.4 7.2C19.5 16.4 12 21 12 21z"/></svg><span id="ttl">Compteur de coinche</span></h1>
+
+<div class="board">
+ <div class="team a" id="tA"><div class="nm" id="nA"></div><div class="sc" id="sA">0</div><div class="bar"><i id="bA"></i></div></div>
+ <div class="team b" id="tB"><div class="nm" id="nB"></div><div class="sc" id="sB">0</div><div class="bar"><i id="bB"></i></div></div>
+</div>
+<div class="win" id="win"></div>
+
+<section class="card" id="round">
+ <h2>Nouvelle manche <small id="mno"></small></h2>
+ <div class="row"><div class="lab">Preneur</div><div class="seg" id="gTaker"></div></div>
+ <div class="row" id="rContract"><div class="lab">Contrat</div><div class="seg n" id="gContract"></div></div>
+ <div class="row" id="rMult"><div class="lab">Coinche</div><div class="seg" id="gMult"></div></div>
+ <div class="row"><div class="lab">Points du preneur (sur 162, dix de der compris)</div>
+  <div class="pts"><input type="number" id="pts" inputmode="numeric" min="0" max="162" value="82"><input type="range" id="rng" min="0" max="162" value="82" aria-label="Points du preneur"></div>
+  <div class="hint" id="def"></div>
+  <label class="chk"><input type="checkbox" id="capot"> Capot : le preneur a fait tous les plis</label>
+ </div>
+ <div class="row"><div class="lab">Belote-rebelote</div><div class="seg" id="gBel"></div></div>
+ <div class="row"><div class="lab">Annonces</div>
+  <div class="seg" id="gAnnTeam" style="margin-bottom:6px"></div>
+  <div class="seg" id="gAnn"></div>
+  <div class="anl" id="anl"></div>
+  <div class="hint">Saisis seulement les annonces de l'équipe qui a la meilleure annonce : l'autre équipe ne marque pas les siennes.</div>
+ </div>
+ <div class="prev"><span class="verdict" id="verd"></span><b id="pv"></b></div>
+ <button class="go" id="add">Valider la manche</button>
+</section>
+
+<section class="card">
+ <h2>Historique <small id="cnt"></small></h2>
+ <div id="hist"></div>
+ <div class="acts"><button class="ghost" id="undo">Annuler la dernière</button><button class="ghost" id="reset">Nouvelle partie</button></div>
+</section>
+
+<section class="card">
+ <h2>Réglages</h2>
+ <div class="set">
+  <label>Équipe 1<input id="iA" maxlength="20"></label>
+  <label>Équipe 2<input id="iB" maxlength="20"></label>
+  <label>Jeu<select id="iMode"><option value="coinche">Coinche</option><option value="belote">Belote classique</option></select></label>
+  <label>Partie en<select id="iTarget"><option>500</option><option>1000</option><option>1500</option><option>2000</option><option>3000</option></select></label>
+  <label id="lRule">Décompte (coinche)<select id="iRule"><option value="full">Contrat + points faits</option><option value="contract">Contrat seul</option></select></label>
+ </div>
+ <details class="rules"><summary>Règles de calcul utilisées</summary>
+  <p><b>Coinche, « contrat + points »</b> : le preneur réussit s'il atteint son contrat (belote comprise) et fait plus que la défense. Réussi : preneur = contrat + ses points, défense = ses points. Réussi coinché ou surcoinché : preneur = 160 + contrat × 2 ou × 4, défense = 0. Chuté : défense = 160 + contrat × multiplicateur. Capot fait = 250 points de cartes.</p>
+  <p><b>Coinche, « contrat seul »</b> : l'équipe gagnante marque le contrat × multiplicateur.</p>
+  <p><b>Belote classique</b> : le preneur doit faire plus que la défense (belote comprise). Réussi : chacun marque ses points. Chuté : la défense marque 162. Capot = 252.</p>
+  <p><b>Annonces</b> : tierce 20, cinquante 50, cent 100, carré d'as, de 10, de rois ou de dames 100, carré de 9 150, carré de valets 200. Elles comptent pour atteindre le contrat. Contrat réussi : chaque équipe marque ses annonces. Contrat chuté : la défense marque toutes les annonces.</p>
+  <p>Dans tous les cas, la belote-rebelote rapporte 20 à l'équipe qui l'a.</p>
+ </details>
+</section>
+</div>
+
+<div class="dlg" id="dlg"><div><p>Effacer la partie en cours et repartir de zéro ?</p><div class="acts"><button class="go" id="yes" style="margin:0;flex:1">Oui, effacer</button><button class="ghost" id="no" style="flex:1">Annuler</button></div></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='coinche-v1';
+let S={names:['Nous','Eux'],mode:'coinche',target:1000,rule:'full',rounds:[]};
+try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&Array.isArray(j.rounds))S=Object.assign(S,j)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let R={taker:0,contract:80,mult:1,pts:82,capot:false,belote:-1,ann:[],annTeam:0};
+const CONTRACTS=[80,90,100,110,120,130,140,150,160,250];
+const ANN=[['Tierce',20],['Cinquante',50],['Cent',100],['Carré (A, 10, R, D)',100],['Carré de 9',150],['Carré de valets',200]];
+
+function score(r,mode,rule){
+ const t=r.taker,d=1-t,out=[0,0],bel=[0,0];
+ if(r.belote>=0)bel[r.belote]=20;
+ const an=[0,0];(r.ann||[]).forEach(a=>{an[a[0]]+=a[1]});
+ let made;
+ if(mode==='belote'){
+  const pt=r.capot?252:r.pts,pd=r.capot?0:162-r.pts;
+  made=pt+bel[t]+an[t]>pd+bel[d]+an[d];
+  if(made){out[t]=pt;out[d]=pd}else out[d]=162;
+ }else{
+  const c=r.contract,pt=r.capot?250:r.pts,pd=r.capot?0:162-r.pts,tt=pt+bel[t]+an[t];
+  made=c===250?r.capot:(tt>=c&&tt>pd+bel[d]+an[d]);
+  if(rule==='contract'){if(made)out[t]=c*r.mult;else out[d]=c*r.mult}
+  else if(made){if(r.mult>1)out[t]=160+c*r.mult;else{out[t]=c+pt;out[d]=pd}}
+  else out[d]=160+c*r.mult;
+ }
+ if(made){out[t]+=an[t];out[d]+=an[d]}else out[d]+=an[0]+an[1];
+ out[0]+=bel[0];out[1]+=bel[1];
+ return{out,made};
+}
+const totals=()=>S.rounds.reduce((a,r)=>[a[0]+r.out[0],a[1]+r.out[1]],[0,0]);
+
+function seg(el,items,key,cls){
+ el.innerHTML=items.map(([v,l])=>`<button type="button" data-v="${v}" class="${cls||''}" aria-pressed="${R[key]===v}">${esc(l)}</button>`).join('');
+}
+function drawRound(){
+ const coinche=S.mode==='coinche';
+ seg($('gTaker'),[[0,S.names[0]],[1,S.names[1]]],'taker');
+ seg($('gContract'),CONTRACTS.map(c=>[c,c===250?'Capot':c]),'contract');
+ seg($('gMult'),[[1,'Normal'],[2,'Coinché ×2'],[4,'Surcoinché ×4']],'mult','r');
+ seg($('gBel'),[[-1,'Aucune'],[0,S.names[0]],[1,S.names[1]]],'belote');
+ seg($('gAnnTeam'),[[0,'Pour '+S.names[0]],[1,'Pour '+S.names[1]]],'annTeam');
+ $('gAnn').innerHTML=ANN.map(([l,v],i)=>`<button type="button" data-i="${i}">+ ${esc(l)} ${v}</button>`).join('');
+ $('anl').innerHTML=R.ann.map((a,i)=>`<button type="button" data-i="${i}" aria-label="Retirer">${esc(S.names[a[0]])} · ${esc(a[2])} ${a[1]} ×</button>`).join('');
+ $('rContract').hidden=!coinche;$('rMult').hidden=!coinche;$('lRule').hidden=!coinche;
+ $('pts').value=R.capot?'':R.pts;$('rng').value=R.pts;$('pts').disabled=$('rng').disabled=R.capot;
+ $('capot').checked=R.capot;
+ $('def').textContent=R.capot?'Capot : la défense n’a aucun pli.':`Défense : ${162-R.pts} points`;
+ const {out,made}=score(R,S.mode,S.rule);
+ const v=$('verd');v.textContent=made?'Contrat réussi':'Contrat chuté';v.className='verdict '+(made?'ok':'ko');
+ $('pv').textContent=`${S.names[0]} +${out[0]} · ${S.names[1]} +${out[1]}`;
+ $('mno').textContent='n° '+(S.rounds.length+1);
+}
+function drawAll(){
+ const [a,b]=totals(),T=S.target;
+ $('nA').textContent=S.names[0];$('nB').textContent=S.names[1];
+ $('sA').textContent=a;$('sB').textContent=b;
+ $('bA').style.width=Math.min(100,a/T*100)+'%';$('bB').style.width=Math.min(100,b/T*100)+'%';
+ $('tA').classList.toggle('lead',a>b);$('tB').classList.toggle('lead',b>a);
+ $('ttl').textContent=(S.mode==='coinche'?'Coinche':'Belote')+' · partie en '+T;
+ const w=$('win'),done=Math.max(a,b)>=T&&a!==b;
+ w.classList.toggle('on',done);
+ w.textContent=done?`${S.names[a>b?0:1]} gagne la partie, ${Math.max(a,b)} à ${Math.min(a,b)} !`:'';
+ $('iA').value=S.names[0];$('iB').value=S.names[1];$('iMode').value=S.mode;$('iTarget').value=String(T);$('iRule').value=S.rule;
+ $('cnt').textContent=S.rounds.length?S.rounds.length+' manche'+(S.rounds.length>1?'s':''):'';
+ if(!S.rounds.length){$('hist').innerHTML='<div class="empty">Aucune manche pour l’instant.</div>'}
+ else{
+  let ca=0,cb=0;
+  const rows=S.rounds.map((r,i)=>{ca+=r.out[0];cb+=r.out[1];
+   const who=esc(S.names[r.taker]),c=r.mode==='belote'?'pris':(r.contract===250?'capot':r.contract)+(r.mult===2?' coinché':r.mult===4?' surcoinché':'');
+   return `<tr><td>${i+1}</td><td class="t">${who} ${esc(c)} ${r.made?'✓':'✗'}</td><td>${r.out[0]}<br><span class="t">${ca}</span></td><td>${r.out[1]}<br><span class="t">${cb}</span></td><td><button class="x" data-i="${i}" aria-label="Supprimer la manche ${i+1}">×</button></td></tr>`}).reverse();
+  $('hist').innerHTML=`<table><thead><tr><th>#</th><th>Contrat</th><th>${esc(S.names[0])}</th><th>${esc(S.names[1])}</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+ }
+ drawRound();
+}
+
+function onSeg(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;R[key]=Number(b.dataset.v);if(key==='contract'&&R[key]===250)R.capot=true;drawRound()})}
+onSeg('gTaker','taker');onSeg('gContract','contract');onSeg('gMult','mult');onSeg('gBel','belote');onSeg('gAnnTeam','annTeam');
+$('gAnn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=ANN[Number(b.dataset.i)];R.ann.push([R.annTeam,a[1],a[0]]);drawRound()});
+$('anl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;R.ann.splice(Number(b.dataset.i),1);drawRound()});
+const setPts=v=>{v=Math.round(Number(v));if(!isFinite(v))return;R.pts=Math.max(0,Math.min(162,v));drawRound()};
+$('rng').addEventListener('input',e=>setPts(e.target.value));
+$('pts').addEventListener('change',e=>setPts(e.target.value));
+$('pts').addEventListener('input',e=>{const v=Number(e.target.value);if(e.target.value!==''&&v>=0&&v<=162){R.pts=Math.round(v);$('rng').value=R.pts;const keep=e.target.value;drawRound();$('pts').value=keep}});
+$('capot').addEventListener('change',e=>{R.capot=e.target.checked;drawRound()});
+$('add').addEventListener('click',()=>{
+ const {out,made}=score(R,S.mode,S.rule);
+ S.rounds.push(Object.assign({},R,{out,made,mode:S.mode}));save();
+ R=Object.assign(R,{taker:1-R.taker,contract:80,mult:1,pts:82,capot:false,belote:-1,ann:[]});
+ drawAll();window.scrollTo({top:0,behavior:'smooth'});
+});
+$('hist').addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)return;S.rounds.splice(Number(b.dataset.i),1);save();drawAll()});
+$('undo').addEventListener('click',()=>{S.rounds.pop();save();drawAll()});
+$('reset').addEventListener('click',()=>$('dlg').classList.add('on'));
+$('no').addEventListener('click',()=>$('dlg').classList.remove('on'));
+$('yes').addEventListener('click',()=>{S.rounds=[];save();$('dlg').classList.remove('on');drawAll()});
+$('iA').addEventListener('input',e=>{S.names[0]=e.target.value.trim()||'Équipe 1';save();drawAll()});
+$('iB').addEventListener('input',e=>{S.names[1]=e.target.value.trim()||'Équipe 2';save();drawAll()});
+$('iMode').addEventListener('change',e=>{S.mode=e.target.value;save();drawAll()});
+$('iTarget').addEventListener('change',e=>{S.target=Number(e.target.value);save();drawAll()});
+$('iRule').addEventListener('change',e=>{S.rule=e.target.value;save();drawAll()});
+drawAll();
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+}
+</script>
+</body>
+</html>
