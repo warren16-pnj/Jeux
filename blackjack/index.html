@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Blackjack">
+<meta name="theme-color" content="#123a5a">
+<title>Blackjack</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* VOICE: a casino table with a patient coach, never pushy
+   IDEA: the blue felt half-moon table with the strategy card beside it
+   PICTURE: dealer and your hands on the felt, the strategy chart lighting up your exact cell
+   COLOUR and TYPE: midnight blue felt, ivory cards, brass rail; action colours match the chart; system sans, tabular numbers
+   LAYOUT: one column: bankroll strip, table, coach and actions, the full chart */
+:root{color-scheme:light dark;
+--felt:light-dark(#123a5a,#0b2438);--felt2:light-dark(#18496f,#0f2f49);--pad:light-dark(#fbf9f3,#1b2430);--ink:light-dark(#1b2230,#eef1f6);
+--mute:light-dark(#5e6675,#a5afbf);--line:light-dark(#e2dfd5,#333e4d);--chip:light-dark(#efece3,#253142);--brass:#d9a441;--red:#c8102e;--sel:light-dark(#2f6fd6,#7fb0ff);
+--aH:light-dark(#f6d2c9,#6a2a1f);--aS:light-dark(#cfe8d4,#1f4d2b);--aD:light-dark(#cfe0f6,#1e3c64);--aX:light-dark(#dfe7f0,#2a3a4e);--aP:light-dark(#e4d6f3,#45306a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--felt);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:620px;margin:0 auto;padding:14px max(3vw,10px) 40px}
+h1{font-size:22px;line-height:1.1;color:#f3efe2;margin:4px 4px 10px;display:flex;align-items:baseline;gap:10px}
+h1 a{margin-left:auto;font-size:14px;font-weight:500;color:#cdd9e8;text-decoration:none}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;color:#f3efe2;margin:0 4px 10px}
+.stats div{display:flex;flex-direction:column}
+.stats small{font-size:13px;color:#cdd9e8}
+.stats b{font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats div:last-child{text-align:right}
+.table{background:var(--felt2);border-radius:0 0 140px 140px/0 0 60px 60px;border:3px solid rgba(0,0,0,.25);border-top:6px solid var(--brass);padding:14px 10px 22px;text-align:center;color:#f3efe2}
+.lbl{font-size:13px;color:#cdd9e8;margin-bottom:6px}
+.lbl b{color:#fff;font-size:15px}
+.cards{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;min-height:72px}
+.hands{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.hand{padding:8px;border-radius:12px;border:2px solid transparent}
+.hand.on{border-color:var(--brass);background:rgba(255,255,255,.06)}
+.hand .res{font-size:13px;font-weight:700;margin-top:6px;min-height:18px}
+.cd{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:48px;height:68px;border-radius:7px;background:#fffdf8;color:#1b2230;font-weight:700;font-size:20px;line-height:1;box-shadow:0 2px 0 rgba(0,0,0,.25);border:1px solid #d9d4c7}
+.cd i{font-style:normal;font-size:21px;margin-top:2px}
+.cd.r{color:var(--red)}
+.cd.bk{background:repeating-linear-gradient(45deg,#7a1222 0 4px,#9b1b2e 4px 8px);border-color:#5a0d19}
+.hands.many .cd{width:38px;height:54px;font-size:16px}.hands.many .cd i{font-size:16px}
+.card{background:var(--pad);border-radius:14px;padding:14px;margin-top:12px;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.card h2{font-size:18px;margin:0 0 6px}
+#msg{margin:0;font-weight:500}
+#adv{margin:10px 0 0;font-size:15px;color:var(--mute);background:var(--chip);border-radius:10px;padding:10px 12px}
+#adv:empty{display:none}
+#adv b{color:var(--ink)}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.acts button,.go{min-height:50px;border-radius:10px;font:600 17px system-ui,sans-serif;cursor:pointer;border:2px solid var(--line);background:transparent;color:var(--ink)}
+.acts button.no{opacity:.4}
+.acts button.rec{border-color:var(--brass);box-shadow:inset 0 0 0 2px var(--brass)}
+.go{width:100%;background:var(--red);border-color:var(--red);color:#fff;margin-top:10px;font-size:18px}
+.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:12px}
+.chips button{aspect-ratio:1;border-radius:50%;border:4px dashed rgba(255,255,255,.7);font:700 15px system-ui,sans-serif;color:#fff;cursor:pointer;max-width:64px;justify-self:center;width:100%}
+.betline{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-weight:600}
+.betline button{min-height:40px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);font:600 15px system-ui,sans-serif;padding:0 12px;cursor:pointer}
+.row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row2 button{min-height:44px;flex:1;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);font:600 15px system-ui,sans-serif;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;margin:8px 0 10px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{display:inline-grid;place-items:center;width:24px;height:20px;border-radius:4px;font-style:normal;font-weight:700;font-size:12px}
+.chart{width:100%;border-collapse:separate;border-spacing:2px;font-size:13px;table-layout:fixed;margin-bottom:12px}
+.chart caption{text-align:left;font-weight:700;padding:6px 0 4px;font-size:15px}
+.chart th{font-weight:600;color:var(--mute);padding:3px 0}
+.chart th:first-child{width:52px;text-align:left}
+.chart td{text-align:center;font-weight:700;padding:5px 0;border-radius:3px}
+.cH{background:var(--aH)}.cS{background:var(--aS)}.cD{background:var(--aD)}.cX{background:var(--aX)}.cP{background:var(--aP)}
+.chart td.cur{outline:3px solid var(--red);outline-offset:-1px;position:relative}
+.chart tr.currow th{color:var(--ink)}
+.note{font-size:14px;color:var(--mute);margin:6px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Blackjack <a href="../">Mes jeux</a></h1>
+<div class="stats">
+ <div><small>Jetons</small><b id="bank">1000</b></div>
+ <div><small>Mise</small><b id="betV">0</b></div>
+ <div><small>Tableau suivi</small><b id="follow">–</b></div>
+</div>
+
+<div class="table">
+ <div class="lbl">Croupier <b id="dTot"></b></div>
+ <div class="cards" id="dealer"></div>
+ <div class="hands" id="hands"></div>
+</div>
+
+<section class="card">
+ <p id="msg"></p>
+ <p id="adv"></p>
+ <div id="playBox" hidden>
+  <div class="acts"><button id="aH" type="button">Tirer</button><button id="aS" type="button">Rester</button><button id="aD" type="button">Doubler</button><button id="aP" type="button">Séparer</button></div>
+ </div>
+ <div id="betBox">
+  <div class="chips" id="chips"></div>
+  <div class="betline"><span>Mise : <span id="betTxt">0</span></span><button id="clear" type="button">Effacer</button></div>
+  <button class="go" id="deal" type="button">Distribuer</button>
+ </div>
+ <div class="row2"><button id="hint" type="button">Masquer les conseils</button><button id="reset" type="button">Repartir à 1000</button></div>
+</section>
+
+<section class="card">
+ <h2>Tableau de stratégie de base</h2>
+ <p class="note">Colonnes : la carte visible du croupier. Lignes : ta main. La case de ta situation est entourée en rouge pendant que tu joues.</p>
+ <div class="legend">
+  <span><i class="cH">T</i>Tirer</span><span><i class="cS">R</i>Rester</span><span><i class="cD">D</i>Doubler, sinon tirer</span><span><i class="cX">Dr</i>Doubler, sinon rester</span><span><i class="cP">S</i>Séparer</span>
+ </div>
+ <div id="charts"></div>
+ <p class="note">Règles de cette table : 6 jeux de cartes, le croupier reste sur 17 (même souple), blackjack payé 3 pour 2, doubler sur deux cartes et après une séparation, jusqu'à 4 mains, une seule carte par as séparé. L'assurance n'est pas proposée : le tableau la déconseille toujours.</p>
+</section>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const SUIT=['♠','♥','♦','♣'],RN={11:'V',12:'D',13:'R',14:'A'};
+const COLS=['2','3','4','5','6','7','8','9','10','A'];
+const HARD={17:'SSSSSSSSSS',16:'SSSSSHHHHH',15:'SSSSSHHHHH',14:'SSSSSHHHHH',13:'SSSSSHHHHH',12:'HHSSSHHHHH',11:'DDDDDDDDDH',10:'DDDDDDDDHH',9:'HDDDDHHHHH',8:'HHHHHHHHHH'};
+const SOFT={9:'SSSSSSSSSS',8:'SSSSSSSSSS',7:'SXXXXSSHHH',6:'HDDDDHHHHH',5:'HHDDDHHHHH',4:'HHDDDHHHHH',3:'HHHDDHHHHH',2:'HHHDDHHHHH'};
+const PAIR={11:'PPPPPPPPPP',10:'SSSSSSSSSS',9:'PPPPPSPPSS',8:'PPPPPPPPPP',7:'PPPPPPHHHH',6:'PPPPPHHHHH',5:'DDDDDDDDHH',4:'HHHPPHHHHH',3:'PPPPPPHHHH',2:'PPPPPPHHHH'};
+const LAB={H:'T',S:'R',D:'D',X:'Dr',P:'S'};
+const NAME={H:'Tirer',S:'Rester',D:'Doubler',P:'Séparer'};
+const CHIPS=[[5,'#6b7a8f'],[25,'#1f7a55'],[100,'#1b1b1b'],[250,'#7b4fb8'],[500,'#c8102e']];
+const KEY='blackjack-v1';
+let S={bank:1000,bet:25,hints:true,dec:0,ok:0,hands:0};
+try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&typeof j.bank==='number')S=Object.assign(S,j)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let shoe=[],R=null,phase='bet',cut=0;
+const val=c=>{const r=(c>>2)%13+2;return r>=11&&r<=13?10:r===14?11:r};
+const rank=c=>(c>>2)%13+2;
+function newShoe(){shoe=[];for(let d=0;d<6;d++)for(let c=0;c<52;c++)shoe.push(c);for(let i=shoe.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shoe[i],shoe[j]]=[shoe[j],shoe[i]]}cut=Math.floor(shoe.length*0.25)}
+function draw(){if(!shoe.length)newShoe();return shoe.pop()}
+function total(cards){let t=0,a=0;for(const c of cards){t+=val(c);if(val(c)===11)a++}while(t>21&&a){t-=10;a--}return{t,soft:a>0}}
+const isBJ=cards=>cards.length===2&&total(cards).t===21;
+function cardHTML(c){if(c<0)return'<span class="cd bk"></span>';const r=rank(c),s=c&3;return`<span class="cd ${s===1||s===2?'r':''}">${RN[r]||r}<i>${SUIT[s]}</i></span>`}
+const upIdx=()=>{const v=val(R.dealer[0]);return v===11?9:v-2};
+function canDouble(h){return h.cards.length===2&&!h.splitAces&&S.bank>=h.bet}
+function canSplit(h){return h.cards.length===2&&val(h.cards[0])===val(h.cards[1])&&R.hands.length<4&&!h.splitAces&&S.bank>=h.bet}
+function strat(h){
+ const ci=upIdx(),{t,soft}=total(h.cards);
+ if(h.cards.length===2&&val(h.cards[0])===val(h.cards[1])){
+  const pv=val(h.cards[0]),a=PAIR[pv][ci];
+  if(a==='P'&&canSplit(h))return{a:'P',tab:'P',row:pv,ci};
+ }
+ if(soft&&t>=13&&t<=20){const k=t-11;let a=SOFT[k][ci];const raw=a;if(a==='D')a=canDouble(h)?'D':'H';if(a==='X')a=canDouble(h)?'D':'S';return{a,raw,tab:'S',row:k,ci}}
+ if(soft&&t===21)return{a:'S',tab:'S',row:10,ci};
+ if(t>=17)return{a:'S',tab:'H',row:17,ci};
+ if(t<=8)return{a:'H',tab:'H',row:8,ci};
+ let a=HARD[t][ci];const raw=a;if(a==='D')a=canDouble(h)?'D':'H';return{a,raw,tab:'H',row:t,ci};
+}
+function sitText(h){const{t,soft}=total(h.cards);const up=val(R.dealer[0]);const u=up===11?'un as':up===10?'un 10':'un '+up;
+ if(h.cards.length===2&&val(h.cards[0])===val(h.cards[1])){const v=val(h.cards[0]);return'une paire de '+(v===11?'as':v===10?'10 (ou figures)':v)+' contre '+u}
+ return(soft?t+' souple':t)+' contre '+u}
+const WHY={
+ P:'séparer transforme une main moyenne en deux mains qui partent mieux',
+ D:'tu as l’avantage : double la mise pour en profiter, tu recevras une seule carte',
+ S:'le croupier a de bonnes chances de dépasser 21, ou ta main est déjà forte : ne prends pas de risque',
+ H:'ta main est trop faible pour rester, tirer coûte moins cher sur le long terme'};
+function why(st,h){const{t,soft}=total(h.cards);const up=val(R.dealer[0]);
+ if(st.a==='S'&&!soft&&t>=12&&t<=16&&up>=2&&up<=6)return'le croupier montre une carte faible ('+up+') : il risque de dépasser 21, laisse-le prendre le risque';
+ if(st.a==='H'&&!soft&&t>=12&&t<=16&&(up>=7))return'le croupier montre une carte forte : il fera souvent 17 ou plus, rester sur '+t+' perd plus souvent que tirer';
+ if(st.a==='S'&&st.raw==='X')return'le tableau dit doubler, mais on ne peut doubler qu’avec deux cartes : sinon, on reste';
+ if(st.a==='H'&&st.raw==='D')return'le tableau dit doubler, mais on ne peut doubler qu’avec deux cartes : sinon, on tire';
+ return WHY[st.a];}
+function render(){
+ $('bank').textContent=S.bank;$('betV').textContent=phase==='bet'?S.bet:R?R.hands.reduce((a,h)=>a+h.bet,0):0;
+ $('follow').textContent=S.dec?Math.round(S.ok/S.dec*100)+' %':'–';
+ $('betTxt').textContent=S.bet;
+ if(R){
+  const hide=phase==='play';
+  $('dealer').innerHTML=R.dealer.map((c,i)=>cardHTML(i===1&&hide?-1:c)).join('');
+  const dt=hide?val(R.dealer[0]):total(R.dealer).t;
+  $('dTot').textContent=hide?'montre '+(dt===11?'un as':dt):dt+(dt>21?' – dépassé':'');
+  $('hands').classList.toggle('many',R.hands.length>2);
+  $('hands').innerHTML=R.hands.map((h,i)=>{const{t,soft}=total(h.cards);
+   return`<div class="hand ${phase==='play'&&i===R.cur?'on':''}"><div class="lbl">${R.hands.length>1?'Main '+(i+1)+' · ':''}<b>${t}${soft&&t<21?' souple':''}</b> · mise ${h.bet}</div><div class="cards">${h.cards.map(cardHTML).join('')}</div><div class="res">${h.res||''}</div></div>`}).join('');
+ }else{$('dealer').innerHTML='';$('dTot').textContent='';$('hands').innerHTML=''}
+ $('playBox').hidden=phase!=='play';$('betBox').hidden=phase==='play';
+ $('deal').textContent=phase==='done'?'Rejouer ('+S.bet+')':'Distribuer';
+ let st=null;
+ if(phase==='play'){const h=R.hands[R.cur];st=strat(h);
+  $('aD').classList.toggle('no',!canDouble(h));$('aP').classList.toggle('no',!canSplit(h));
+  for(const k of'HSDP')$('a'+k).classList.toggle('rec',S.hints&&st.a===k);
+  $('adv').innerHTML=(R.fb&&!S.hints?'':'')+(S.hints?'Le tableau dit : <b>'+NAME[st.a]+'</b> ('+sitText(h)+'). '+why(st,h)[0].toUpperCase()+why(st,h).slice(1)+'.':'Conseils masqués : regarde le tableau en bas si tu veux vérifier.');
+  if(R.fb&&R.fb[0]==='L')$('adv').innerHTML=R.fb+'<br>'+$('adv').innerHTML;
+ }else if(phase==='done'||phase==='dealer')$('adv').innerHTML=R&&R.fb&&R.fb[0]==='L'?R.fb:'';else $('adv').textContent='';
+ drawCharts(S.hints&&st?st:null);
+ $('hint').textContent=S.hints?'Masquer les conseils':'Afficher les conseils';
+}
+function drawCharts(st){
+ const head='<tr><th></th>'+COLS.map(c=>`<th>${c}</th>`).join('')+'</tr>';
+ const tbl=(cap,tab,rows)=>`<table class="chart"><caption>${cap}</caption><thead>${head}</thead><tbody>${rows.map(([k,label,str])=>{const on=st&&st.tab===tab&&st.row===k;return`<tr class="${on?'currow':''}"><th>${label}</th>${[...str].map((a,i)=>`<td class="c${a}${on&&st.ci===i?' cur':''}">${LAB[a]}</td>`).join('')}</tr>`}).join('')}</tbody></table>`;
+ const hard=[[17,'17+',HARD[17]],...[16,15,14,13,12,11,10,9].map(t=>[t,String(t),HARD[t]]),[8,'5 à 8',HARD[8]]];
+ const soft=[[10,'A+10','SSSSSSSSSS'],...[9,8,7,6,5,4,3,2].map(k=>[k,'A+'+k,SOFT[k]])];
+ const pairs=[11,10,9,8,7,6,5,4,3,2].map(v=>[v,v===11?'A+A':v+'+'+v,PAIR[v]]);
+ $('charts').innerHTML=tbl('Totaux durs (sans as compté 11)','H',hard)+tbl('Totaux souples (avec un as compté 11)','S',soft)+tbl('Paires','P',pairs);
+}
+function say(t){$('msg').textContent=t}
+function deal(){
+ if(S.bet<=0){say('Choisis une mise avec les jetons.');return}
+ if(S.bet>S.bank){say('Tu n’as que '+S.bank+' jetons : baisse ta mise.');return}
+ if(shoe.length<cut||!shoe.length){newShoe();say('Nouveau sabot mélangé.')}
+ S.bank-=S.bet;S.hands++;
+ R={dealer:[draw(),draw()],hands:[{cards:[draw(),draw()],bet:S.bet}],cur:0,fb:''};
+ const p=R.hands[0],up=val(R.dealer[0]);
+ if(up===11||up===10){if(isBJ(R.dealer)){phase='done';if(isBJ(p.cards)){S.bank+=p.bet;p.res='Égalité'}else p.res='Perdu';say('Le croupier a un blackjack.'+(isBJ(p.cards)?' Toi aussi : égalité, ta mise est rendue.':' Tu perds ta mise.'));finishRound();return}}
+ if(isBJ(p.cards)){phase='done';const w=Math.floor(p.bet*2.5);S.bank+=w;p.res='Blackjack ! +'+(w-p.bet);say('Blackjack ! Tu gagnes '+(w-p.bet)+' jetons (payé 3 pour 2).');finishRound();return}
+ phase='play';say('À toi : '+total(p.cards).t+' contre '+(up===11?'un as':up)+' chez le croupier.');save();render();
+}
+function check(k){const h=R.hands[R.cur],st=strat(h);S.dec++;if(st.a===k){S.ok++;R.fb='Bien joué, c’est ce que dit le tableau.'}else R.fb='Le tableau conseillait plutôt : <b>'+NAME[st.a]+'</b> ('+sitText(h)+').'}
+function action(k){
+ if(phase!=='play')return;const h=R.hands[R.cur];
+ if(k==='D'&&!canDouble(h)){say(h.cards.length>2?'On ne peut doubler qu’avec deux cartes.':h.splitAces?'Pas de double sur des as séparés.':'Pas assez de jetons pour doubler.');return}
+ if(k==='P'&&!canSplit(h)){say(h.cards.length!==2||val(h.cards[0])!==val(h.cards[1])?'On ne peut séparer que deux cartes de même valeur.':R.hands.length>=4?'Maximum 4 mains.':h.splitAces?'Pas de nouvelle séparation sur des as.':'Pas assez de jetons pour séparer.');return}
+ check(k);
+ if(k==='H'){h.cards.push(draw());const t=total(h.cards).t;if(t>21){h.res='Dépassé';next('Tu dépasses 21.');return}if(t===21){next('21 !');return}say('Tu as '+t+'.')}
+ else if(k==='S'){next('Tu restes sur '+total(h.cards).t+'.');return}
+ else if(k==='D'){S.bank-=h.bet;h.bet*=2;h.cards.push(draw());const t=total(h.cards).t;if(t>21)h.res='Dépassé';next('Tu doubles et reçois une carte : '+t+'.');return}
+ else if(k==='P'){S.bank-=h.bet;const c2=h.cards.pop();const aces=val(h.cards[0])===11;const nh={cards:[c2,draw()],bet:h.bet,splitAces:aces};h.cards.push(draw());h.splitAces=aces;R.hands.splice(R.cur+1,0,nh);
+  if(aces){next('As séparés : une seule carte chacun.',true);return}
+  say('Main séparée : tu joues d’abord la main '+(R.cur+1)+'.')}
+ save();render();
+}
+function next(t,skipAll){
+ if(skipAll){R.cur=R.hands.length}else R.cur++;
+ while(R.cur<R.hands.length&&(R.hands[R.cur].splitAces||total(R.hands[R.cur].cards).t===21))R.cur++;
+ if(R.cur<R.hands.length){say(t+' Main '+(R.cur+1)+' maintenant.');save();render();return}
+ dealerPlay(t);
+}
+function dealerPlay(t){
+ phase='dealer';say(t+' Au tour du croupier.');render();
+ const live=R.hands.some(h=>total(h.cards).t<=21);
+ const step=()=>{
+  const dt=total(R.dealer).t;
+  if(live&&dt<17){R.dealer.push(draw());render();setTimeout(step,650);return}
+  settle();
+ };
+ setTimeout(step,650);
+}
+function settle(){
+ const d=total(R.dealer).t;let net=0;
+ for(const h of R.hands){const t=total(h.cards).t;
+  if(t>21){h.res='Dépassé · -'+h.bet;net-=h.bet}
+  else if(d>21||t>d){S.bank+=h.bet*2;h.res='Gagné · +'+h.bet;net+=h.bet}
+  else if(t===d){S.bank+=h.bet;h.res='Égalité'}
+  else{h.res='Perdu · -'+h.bet;net-=h.bet}}
+ phase='done';
+ say((d>21?'Le croupier dépasse 21. ':'Le croupier fait '+d+'. ')+(net>0?'Tu gagnes '+net+' jetons.':net<0?'Tu perds '+(-net)+' jetons.':'Ni gain ni perte.'));
+ finishRound();
+}
+function finishRound(){
+ if(S.bank<=0&&phase==='done'){say($('msg').textContent+' Tu n’as plus de jetons : touche « Repartir à 1000 ».')}
+ if(S.bet>S.bank&&S.bank>0)S.bet=Math.max(5,Math.floor(S.bank/5)*5);
+ save();render();
+}
+$('chips').innerHTML=CHIPS.map(([v,c])=>`<button type="button" data-v="${v}" style="background:${c}" aria-label="Ajouter ${v}">${v}</button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(phase==='done'){phase='bet';S.bet=0}const v=+b.dataset.v;if(S.bet+v>S.bank){say('Tu n’as que '+S.bank+' jetons.');return}S.bet+=v;save();render()});
+$('clear').addEventListener('click',()=>{if(phase==='done')phase='bet';S.bet=0;save();render()});
+$('deal').addEventListener('click',deal);
+for(const k of'HSDP')$('a'+k).addEventListener('click',()=>action(k));
+$('hint').addEventListener('click',()=>{S.hints=!S.hints;save();render()});
+$('reset').addEventListener('click',()=>{if(phase==='play'||phase==='dealer'){say('Termine d’abord la main en cours.');return}S.bank=1000;S.bet=25;S.dec=0;S.ok=0;S.hands=0;R=null;phase='bet';save();say('Nouvelle partie avec 1000 jetons. Choisis ta mise.');render()});
+newShoe();
+say('Choisis ta mise avec les jetons, puis touche « Distribuer ».');
+render();
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+window.__bj={strat,total,setR(v){R=v},S};
+}
+</script>
+</body>
+</html>
