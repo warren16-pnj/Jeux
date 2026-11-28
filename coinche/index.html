@@ -80,17 +80,21 @@ td .x{border:0;background:none;color:var(--mute);font-size:18px;min-width:36px;m
 .anl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .anl button{min-height:36px;padding:0 10px;border:2px solid var(--line);border-radius:18px;background:transparent;color:var(--ink);font:500 14px Barlow,sans-serif;cursor:pointer}
 .rules{font-size:14px;color:var(--mute);margin-top:4px}
-.hbtn{margin-left:auto;font:500 15px Barlow,sans-serif;color:#d9e8de;background:none;border:0;min-height:40px;cursor:pointer}
+.hbtn{text-decoration:none;display:inline-flex;align-items:center;margin-left:auto;font:500 15px Barlow,sans-serif;color:#d9e8de;background:none;border:0;min-height:40px;cursor:pointer}
 .go.alt{background:var(--ink);color:var(--pad)}
 .rsum{margin:0;font-size:16px;line-height:1.5}.rsum b{font:700 22px "Barlow Condensed",sans-serif}
 .rules summary{cursor:pointer;font-weight:600;min-height:32px}
 @media(max-width:600px){.set{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+h1 .hbtn+.hbtn{margin-left:14px}
+.hbtn{white-space:nowrap}
+#ttl{white-space:nowrap}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div class="wrap">
-<h1><svg viewBox="0 0 24 24"><path fill="#ff5a6e" d="M12 21s-7.5-4.6-9.4-9.3C1.2 8.2 3.4 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.6 0 5.8 3.7 4.4 7.2C19.5 16.4 12 21 12 21z"/></svg><span id="ttl">Compteur de coinche</span><button id="toSetup" class="hbtn" type="button" hidden>Réglages</button></h1>
+<h1><svg viewBox="0 0 24 24"><path fill="#ff5a6e" d="M12 21s-7.5-4.6-9.4-9.3C1.2 8.2 3.4 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.6 0 5.8 3.7 4.4 7.2C19.5 16.4 12 21 12 21z"/></svg><span id="ttl">Compteur de coinche</span><a class="hbtn" href="../">Mes jeux</a><button id="toSetup" class="hbtn" type="button" hidden>Réglages</button></h1>
 
 <section class="card" id="setup">
  <h2>Nouvelle partie</h2>
@@ -233,7 +237,7 @@ function drawAll(){
  $('sA').textContent=a;$('sB').textContent=b;
  $('bA').style.width=Math.min(100,a/T*100)+'%';$('bB').style.width=Math.min(100,b/T*100)+'%';
  $('tA').classList.toggle('lead',a>b);$('tB').classList.toggle('lead',b>a);
- $('ttl').textContent=(S.mode==='coinche'?'Coinche':'Belote')+' · partie en '+T;
+ $('ttl').innerHTML=(S.mode==='coinche'?'Coinche':'Belote')+' <small style="font:500 14px Barlow,sans-serif;color:#d9e8de">en '+T+'</small>';
  const w=$('win'),done=Math.max(a,b)>=T&&a!==b;
  w.classList.toggle('on',done);
  w.textContent=done?`${S.names[a>b?0:1]} gagne la partie, ${Math.max(a,b)} à ${Math.min(a,b)} !`:'';
