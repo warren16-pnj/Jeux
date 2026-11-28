@@ -192,7 +192,12 @@ let G=null;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(H.rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const pts=c=>ptsT(c,G.h.trump);
 const strn=(c,T)=>T<4&&su(c)===T?10+TSTR[rr(c)]:ord(c,T);
-function sortHand(hd){const T=G.h.trump;const order=[0,1,3,2];hd.sort((a,b)=>{const sa=T<4&&su(a)===T?9:order[su(a)],sb=T<4&&su(b)===T?9:order[su(b)];return sa-sb||ord(a,T)-ord(b,T)})}
+function sortHand(hd,T){if(T===undefined)T=G.h.trump;
+ const present=[0,1,2,3].filter(x=>hd.some(c=>su(c)===x));
+ const first=T>=0&&T<4&&present.includes(T)?[T]:[];let rest=present.filter(x=>!first.includes(x)).sort((a,b)=>[0,1,3,2].indexOf(a)-[0,1,3,2].indexOf(b));
+ const red=x=>x===1||x===2,seq=first.slice();
+ while(rest.length){const last=seq[seq.length-1];let i=last===undefined?0:rest.findIndex(x=>red(x)!==red(last));if(i<0)i=0;seq.push(rest.splice(i,1)[0])}
+ hd.sort((a,b)=>seq.indexOf(su(a))-seq.indexOf(su(b))||ord(b,T)-ord(a,T));return hd}
 function newGame(set){G={set,score:[0,0],dealer:Math.floor(H.rnd()*4),hints:G?G.hints:true,handNo:0,log:[]};startHand()}
 function startHand(){
  G.handNo++;G.dealer=nx(G.dealer);
@@ -446,7 +451,8 @@ function render(){
  const myTurn=G.phase==='play'&&h.cur===0;
  const L=myTurn?legal(0):[];
  let tip=-1;if(myTurn&&G.hints){const tk=G.handNo+'-'+h.trickNo+'-'+h.trick.length;G.tipCache=G.tipCache&&G.tipCache.k===tk?G.tipCache:{k:tk,v:choose(0)};tip=G.tipCache.v.c}
- $('hand').innerHTML=h.hands[0].map(c=>`<button type="button" data-c="${c}" class="${myTurn?(L.includes(c)?'ok':'no'):''} ${c===tip?'tip':''}" aria-label="${esc(cardName(c))}">${cardHTML(c,T)}</button>`).join('');
+ const dT=G.phase==='bid'?(G.set.mode==='belote'?su(h.turned):ui.bidSuit):(G.phase==='redeal'?-1:T);
+ $('hand').innerHTML=sortHand(h.hands[0].slice(),dT).map(c=>`<button type="button" data-c="${c}" class="${myTurn?(L.includes(c)?'ok':'no'):''} ${c===tip?'tip':''}" aria-label="${esc(cardName(c))}">${cardHTML(c,T)}</button>`).join('');
  // messages
  let msg='',adv='';
  $('bidbox').hidden=true;$('sumbox').hidden=true;
@@ -494,7 +500,7 @@ H.render=render;
 $('hand').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b||G.phase!=='play'||G.h.cur!==0)return;const c=+b.dataset.c;if(!legal(0).includes(c)){$('msg').textContent='Cette carte n’est pas jouable : il faut fournir, couper ou monter selon les règles.';return}G.tipCache=null;playCard(0,c)});
 $('bidbox').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||G.phase!=='bid'||G.h.cur!==0)return;
- if(b.dataset.s!==undefined&&!b.dataset.b){ui.bidSuit=+b.dataset.s;drawBid();return}
+ if(b.dataset.s!==undefined&&!b.dataset.b){ui.bidSuit=+b.dataset.s;render();return}
  if(b.dataset.v){ui.bidVal=+b.dataset.v;drawBid();return}
  const k=b.dataset.b;
  if(k==='take')bidAct(0,{type:'take'});

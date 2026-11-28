@@ -1,5 +1,5 @@
 // Change ce numéro à chaque mise à jour de l'app pour forcer le rafraîchissement.
-const CACHE = 'belote-jeu-v2';
+const CACHE = 'belote-jeu-v3';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
