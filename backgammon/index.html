@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Backgammon">
+<meta name="theme-color" content="#3b2a20">
+<title>Backgammon contre Claude</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* VOICE: calm café table, a patient teacher beside you
+   IDEA: the wooden backgammon case open on the table
+   PICTURE: the board itself, large, at the top
+   COLOUR and TYPE: walnut frame, linen field, terracotta and slate points, ivory and ebony checkers; system sans
+   LAYOUT: one column: score strip, board, message and advice, actions, rules */
+:root{color-scheme:light dark;
+--wood:light-dark(#3b2a20,#1f1712);--pad:light-dark(#fbf7ee,#2a221d);--ink:light-dark(#2a211b,#efe8dc);--mute:light-dark(#6d6158,#b3a798);
+--line:light-dark(#e4dccd,#3d332c);--chip:light-dark(#f1ebdf,#352b25);--acc:#c2502e;--ok:light-dark(#1f7a55,#5fd3a0);--sel:light-dark(#2f6fd6,#7fb0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--wood);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:620px;margin:0 auto;padding:14px max(3vw,10px) 40px}
+h1{font-size:22px;line-height:1.1;color:#f6efe2;margin:4px 4px 10px;display:flex;align-items:baseline;gap:10px}
+h1 a{margin-left:auto;font-size:14px;font-weight:500;color:#d9c9b4;text-decoration:none}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;color:#f6efe2;margin:0 4px 10px}
+.score div{display:flex;flex-direction:column}
+.score .r{text-align:right;align-items:flex-end}
+.score b{font-size:28px;line-height:1;font-variant-numeric:tabular-nums}
+.score small{font-size:13px;color:#d9c9b4}
+.score .vs{font-size:13px;color:#d9c9b4}
+.board{background:#2b1f17;border-radius:14px;padding:6px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+#b{display:block;width:100%;height:auto;touch-action:manipulation}
+#b text{pointer-events:none}
+.card{background:var(--pad);border-radius:14px;padding:14px;margin-top:12px}
+#msg{margin:0;font-weight:500;line-height:1.45}
+#adv{margin:10px 0 0;font-size:15px;color:var(--mute);background:var(--chip);border-radius:10px;padding:10px 12px;line-height:1.45}
+#adv:empty{display:none}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.acts button{min-height:46px;padding:0 14px;border-radius:10px;font:600 15px system-ui,sans-serif;cursor:pointer;border:2px solid var(--line);background:transparent;color:var(--ink)}
+.acts .main{flex:1 1 100%;border:0;background:var(--acc);color:#fff;font-size:18px}
+button:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px}
+details{margin-top:12px;background:var(--pad);border-radius:14px;padding:4px 14px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+details p{margin:0 0 10px;font-size:15px;color:var(--mute)}
+details b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Backgammon <a href="../">Mes jeux</a></h1>
+<div class="score">
+ <div><small>Toi (blancs)</small><b id="sU">0</b><small id="pU"></small></div>
+ <span class="vs">points</span>
+ <div class="r"><small>Claude (noirs)</small><b id="sC">0</b><small id="pC"></small></div>
+</div>
+<div class="board"><svg id="b" viewBox="0 0 380 320" role="img" aria-label="Plateau de backgammon"></svg></div>
+<section class="card">
+ <p id="msg">Chargement…</p>
+ <p id="adv"></p>
+ <div class="acts">
+  <button class="main" id="main" type="button">Lancer les dés</button>
+  <button id="undo" type="button">Annuler</button>
+  <button id="hint" type="button">Masquer les conseils</button>
+  <button id="new" type="button">Nouvelle partie</button>
+ </div>
+ <div class="legend"><span><i style="background:var(--sel)"></i>pion jouable</span><span><i style="background:var(--ok)"></i>arrivée possible</span><span>* = coup qui frappe</span></div>
+</section>
+<details>
+ <summary>Rappel des règles</summary>
+ <p><b>But</b> : faire le tour du plateau puis sortir tes 15 pions avant moi. Tu vas de la case 24 (en haut à droite) vers la case 1 (en bas à droite), puis dans le bac à droite. Je fais le chemin inverse.</p>
+ <p><b>Dés</b> : chaque dé est un déplacement. Un double se joue quatre fois. Tu dois jouer tous les dés possibles ; si un seul peut l'être, c'est le plus grand.</p>
+ <p><b>Cases</b> : tu peux aller sur une case vide, sur tes pions, ou sur un pion noir seul, qui est alors frappé et part sur la barre. Une case avec 2 pions noirs ou plus est bloquée.</p>
+ <p><b>Barre</b> : un pion frappé doit rentrer avant tout autre coup, dans ma zone (cases 19 à 24), sur la case 25 moins le dé.</p>
+ <p><b>Sortie</b> : quand tes 15 pions sont dans les cases 1 à 6, un dé sort un pion de la case de même valeur. Un dé plus grand que ta case la plus haute sort un pion de cette case.</p>
+ <p><b>Points</b> : une victoire vaut 1 point, 2 si l'autre n'a sorti aucun pion (gammon), 3 s'il lui reste en plus un pion sur la barre ou dans la zone du gagnant (backgammon).</p>
+</details>
+</div>
+<script>
+{
+const W=380,H=320,M=4,T=16,B=H-16,TR=22,BW=18,PW=(W-2*M-TR-BW)/12,R=PW/2-1.5,TH=118;
+const SHOT=[0,11,12,14,15,15,17,6,6,5,3,2,3,0,0,1,1,0,1,0,1,0,0,0,1];
+const KEY='backgammon-v1';
+const $=id=>document.getElementById(id);
+const svg=$('b');
+let G=null,saved={};
+try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){saved={}}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({score:G.score,hints:G.hints,game:G.phase==='roll'?{s:G.s}:null}))}catch(e){}};
+const r6=()=>1+Math.floor(Math.random()*6);
+const roll=()=>{const a=r6(),b=r6();return a===b?[a,a,a,a]:[a,b]};
+const dstr=d=>d[0]===d[1]?'un double '+d[0]:d[0]+' et '+d[1];
+const plural=(n,w)=>n+' '+w+(n>1?'s':'');
+function init(){const p=Array(26).fill(0);p[24]=2;p[13]=5;p[8]=3;p[6]=5;p[1]=-2;p[12]=-5;p[17]=-3;p[19]=-5;return{p,bar:0,obar:0,off:0,ooff:0}}
+const clone=s=>({p:s.p.slice(),bar:s.bar,obar:s.obar,off:s.off,ooff:s.ooff});
+function flip(s){const p=Array(26).fill(0);for(let i=1;i<=24;i++)p[i]=-s.p[25-i];return{p,bar:s.obar,obar:s.bar,off:s.ooff,ooff:s.off}}
+const key=s=>s.p.join(',')+'|'+s.bar+'|'+s.obar+'|'+s.off;
+function allHome(s){if(s.bar)return false;for(let i=7;i<=24;i++)if(s.p[i]>0)return false;return true}
+function canMove(s,f,d){
+ if(s.bar>0&&f!==25)return -1;
+ if(f===25){if(s.bar<1)return -1}else if(s.p[f]<1)return -1;
+ const to=f-d;
+ if(to>=1)return s.p[to]>=-1?to:-1;
+ if(!allHome(s))return -1;
+ if(to===0)return 0;
+ for(let i=f+1;i<=6;i++)if(s.p[i]>0)return -1;
+ return 0;
+}
+function apply(s,f,to){const n=clone(s);if(f===25)n.bar--;else n.p[f]--;if(to>=1){if(n.p[to]===-1){n.p[to]=0;n.obar++}n.p[to]++}else n.off++;return n}
+function gen(s,dice){
+ const out=[];
+ const rec=(st,ds,mv)=>{let any=false;const tried=new Set();
+  for(let i=0;i<ds.length;i++){const d=ds[i];if(tried.has(d))continue;tried.add(d);
+   const srcs=st.bar>0?[25]:[];if(!st.bar)for(let f=1;f<=24;f++)if(st.p[f]>0)srcs.push(f);
+   for(const f of srcs){const to=canMove(st,f,d);if(to<0)continue;any=true;const rest=ds.slice();rest.splice(i,1);
+    rec(apply(st,f,to),rest,mv.concat([[f,to,d,to>0&&st.p[to]===-1]]))}}
+  if(!any)out.push({m:mv,s:st})};
+ rec(s,dice,[]);
+ const mx=Math.max(...out.map(o=>o.m.length));
+ if(mx===0)return[];
+ let r=out.filter(o=>o.m.length===mx);
+ if(mx===1&&dice.length===2&&dice[0]!==dice[1]){const hi=Math.max(...dice);if(r.some(o=>o.m[0][2]===hi))r=r.filter(o=>o.m[0][2]===hi)}
+ return r;
+}
+function hasContact(s){let oppMin=s.obar?0:25;for(let i=1;i<=24;i++)if(s.p[i]<0){oppMin=Math.min(oppMin,i);break}
+ let myMax=s.bar?25:0;for(let i=24;i>=1;i--)if(s.p[i]>0){myMax=Math.max(myMax,i);break}return myMax>oppMin}
+function pip(s){let a=s.bar*25,b=s.obar*25;for(let i=1;i<=24;i++){if(s.p[i]>0)a+=s.p[i]*i;else if(s.p[i]<0)b+=-s.p[i]*(25-i)}return[a,b]}
+function evalS(s){
+ const[a,b]=pip(s);let v=b-a;
+ if(!hasContact(s))return v*1.5+s.off*3;
+ let run=0,best=0,home=0;
+ for(let i=1;i<=24;i++){const c=s.p[i];
+  if(c>=2){v+=i<=6?(i>=4?6:4):i===7?5:i<=11?2:0.5;if(i<=6)home++;run++;if(run>best)best=run}else run=0;
+  if(c>3)v-=(c-3);
+  if(c===1){let sh=0;if(s.obar)sh+=SHOT[i]||0;for(let j=1;j<i;j++)if(s.p[j]<0)sh+=SHOT[i-j]||0;v-=Math.min(36,sh)/36*(25-i+10)}}
+ if(best>=3)v+=best*best;
+ v+=s.obar*(4+home*3);
+ return v;
+}
+function pickBest(seqs){let best=null,bv=-1e9;for(const q of seqs){const v=evalS(q.s);if(v>bv){bv=v;best=q}}return best}
+function fmt(m,ai){return m.map(x=>{const f=x[0]===25?'barre':(ai?25-x[0]:x[0]);const t=x[1]===0?'sortie':(ai?25-x[1]:x[1]);return f+'→'+t+(x[3]?'*':'')}).join(', ')}
+function why(q,b){
+ const a=q.s,r=[];const hits=q.m.filter(x=>x[3]).length;
+ if(hits)r.push(hits>1?'frappe '+hits+' pions adverses':'frappe un pion adverse');
+ const mk=[];for(let i=1;i<=24;i++)if(b.p[i]<2&&a.p[i]>=2)mk.push(i);
+ if(mk.length)r.push('construit la case '+mk.join(' et la case '));
+ if(a.off>b.off)r.push('sort '+plural(a.off-b.off,'pion'));
+ if(hasContact(a)){const bl=[];for(let i=1;i<=24;i++)if(a.p[i]===1)bl.push(i);
+  r.push(bl.length?'laisse un pion seul en '+bl.slice(0,3).join(', ')+' (il peut être frappé)':'ne laisse aucun pion seul')}
+ else r.push('les deux camps sont séparés : c’est une course, avance au plus vite');
+ return r.join(', ');
+}
+function blockedReason(s,dice){
+ const ds=[...new Set(dice)];
+ if(s.bar>0){
+  const bl=ds.map(d=>25-d);
+  const open=[1,2,3,4,5,6].filter(d=>s.p[25-d]>=-1);
+  return 'Ton pion sur la barre ne peut pas rentrer : '+(bl.length>1?'les cases '+bl.join(' et ')+' sont bloquées':'la case '+bl[0]+' est bloquée')+' (2 pions noirs ou plus). '+(open.length?'Il te fallait '+open.map(d=>'un '+d).join(' ou un ')+'.':'Toute ma zone est fermée : il faut attendre que j’ouvre une case.');
+ }
+ return 'Aucun de tes pions ne peut avancer de '+ds.join(' ou de ')+' : toutes les cases d’arrivée sont bloquées.';
+}
+const say=t=>{$('msg').textContent=t};
+function cands(){return G.seqs.filter(q=>G.made.every((m,i)=>q.m[i]&&q.m[i][0]===m[0]&&q.m[i][1]===m[1]))}
+function nextMoves(){const k=G.made.length,seen=new Set(),r=[];for(const q of cands())if(q.m.length>k){const m=q.m[k],kk=m[0]+'-'+m[1];if(!seen.has(kk)){seen.add(kk);r.push(m)}}return r}
+function autoSel(){const nm=nextMoves();if(nm.length&&nm.every(m=>m[0]===25))G.sel=25}
+function showAdv(){
+ if(!G.best){$('adv').textContent='';return}
+ $('adv').textContent=G.hints?'Mon conseil : '+fmt(G.best.m)+'. Ça '+why(G.best,G.start)+'.':'Conseils masqués.';
+}
+function userRoll(dice,intro){
+ G.dice=dice||roll();G.seqs=gen(G.s,G.dice);G.made=[];G.usedVals=[];G.start=clone(G.s);G.phase='move';G.sel=null;
+ G.best=G.seqs.length?pickBest(G.seqs):null;
+ const pre=(intro||'')+'Tu fais '+dstr(G.dice)+'. ';
+ if(G.seqs.length){
+  const n=G.seqs[0].m.length,full=G.dice.length;
+  say(pre+(G.s.bar?'Commence par rentrer ton pion de la barre. ':'Touche un pion entouré en bleu, puis sa case d’arrivée en vert.')+(n<full?' Attention : tu ne pourras jouer que '+plural(n,'dé')+' sur '+full+'.':''));
+ }else say(pre+blockedReason(G.s,G.dice)+' Touche « Passer ».');
+ showAdv();autoSel();render();
+}
+function doMove(mv){
+ G.s=apply(G.s,mv[0],mv[1]);G.made.push([mv[0],mv[1]]);G.usedVals.push(mv[2]);G.sel=null;
+ if(G.s.off===15){win(true);return}
+ if(!nextMoves().length){
+  const left=G.dice.length-G.usedVals.length;
+  say((left?'Tu ne peux pas jouer '+(left>1?'tes '+left+' derniers dés':'ton dernier dé')+' : aucune case d’arrivée n’est libre. ':'')+'Tour terminé : touche « Valider », ou « Annuler » pour rejouer.');
+ }
+ autoSel();render();
+}
+function finish(){
+ if(nextMoves().length){say('Il te reste des dés à jouer.');return}
+ if(G.best)$('adv').textContent=key(G.s)===key(G.best.s)?'Bien joué : c’est exactement le coup que je conseillais.':'Mon choix aurait été '+fmt(G.best.m)+' : ça '+why(G.best,G.start)+'.';
+ aiTurn();
+}
+function aiTurn(dice,intro){
+ G.phase='ai';G.sel=null;const d=dice||roll();const gid=G;G.dice=d;G.usedVals=[];
+ const f=flip(G.s),seqs=gen(f,d);
+ if(!seqs.length){say((intro||'')+'Je fais '+dstr(d)+' : '+(G.s.obar?'mon pion sur la barre ne peut pas rentrer, tes cases sont bloquées':'je ne peux rien jouer')+'. À toi de lancer les dés.');G.phase='roll';render();return}
+ const best=pickBest(seqs);let cur=f,i=0;
+ say((intro||'')+'Je fais '+dstr(d)+'…');render();
+ const step=()=>{
+  if(G!==gid)return;
+  if(i>=best.m.length){say((intro||'')+'J’ai fait '+dstr(d)+' et joué '+fmt(best.m,true)+'. À toi de lancer les dés.');G.phase='roll';render();return}
+  const m=best.m[i++];cur=apply(cur,m[0],m[1]);G.s=flip(cur);G.usedVals.push(m[2]);render();
+  if(G.s.ooff===15){win(false);return}
+  setTimeout(step,700)};
+ setTimeout(step,700);
+}
+function win(user){
+ const s=G.s;let pts=1,kind='';
+ if(user){if(s.ooff===0){pts=2;kind=' par gammon';let back=s.obar>0;for(let i=1;i<=6;i++)if(s.p[i]<0)back=true;if(back){pts=3;kind=' par backgammon'}}}
+ else{if(s.off===0){pts=2;kind=' par gammon';let back=s.bar>0;for(let i=19;i<=24;i++)if(s.p[i]>0)back=true;if(back){pts=3;kind=' par backgammon'}}}
+ G.score[user?0:1]+=pts;G.phase='over';
+ say(user?'Tu as gagné'+kind+', bravo ! +'+plural(pts,'point')+'. Touche « Nouvelle partie » pour rejouer.':'J’ai gagné'+kind+' cette fois (+'+plural(pts,'point')+'). On en refait une ?');
+ render();
+}
+function startGame(keepScore=true){
+ const prev=G;
+ G={s:init(),phase:'roll',dice:[],seqs:[],made:[],usedVals:[],sel:null,hints:prev?prev.hints:(saved.hints!==false),best:null,start:null,score:prev?prev.score:(saved.score||[0,0])};
+ $('adv').textContent='';
+ let a,b;do{a=r6();b=r6()}while(a===b);
+ const intro='Dé d’ouverture : toi '+a+', moi '+b+'. ';
+ if(a>b)userRoll([a,b],intro+'Tu commences. ');
+ else aiTurn([b,a],intro+'Je commence. ');
+}
+function cx(n){const c=n<=12?12-n:n-13;return M+c*PW+(c>=6?BW:0)+PW/2}
+function checker(x,y,mine,extra){return `<circle cx="${x}" cy="${y}" r="${R}" fill="${mine?'#fbf7ee':'#1f1a17'}" stroke="${mine?'#8a7d70':'#6b5f55'}" stroke-width="1"${extra||''}/>`}
+function render(){
+ const s=G.s,nm=G.phase==='move'?nextMoves():[];
+ const srcs=new Set(nm.map(m=>m[0])),dests=new Set(G.sel!==null?nm.filter(m=>m[0]===G.sel).map(m=>m[1]):[]);
+ const cs=getComputedStyle(document.documentElement),SEL=cs.getPropertyValue('--sel').trim()||'#2f6fd6',OK=cs.getPropertyValue('--ok').trim()||'#1f7a55';
+ const bx=M+6*PW,tx=W-M-TR;
+ let h=`<rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="#2b1f17"/>`;
+ h+=`<rect x="${M}" y="${T}" width="${tx-M}" height="${B-T}" rx="3" fill="#efe6d6"/>`;
+ h+=`<rect x="${bx}" y="${T}" width="${BW}" height="${B-T}" fill="#4a3628"/>`;
+ h+=`<rect x="${tx+2}" y="${T}" width="${TR-2}" height="${B-T}" rx="3" fill="#4a3628" stroke="${dests.has(0)?OK:'none'}" stroke-width="3"/>`;
+ for(let n=1;n<=24;n++){const x=cx(n),top=n>=13,col=n%2?'#3f5560':'#c2502e';
+  h+=top?`<polygon points="${x-PW/2+1},${T} ${x+PW/2-1},${T} ${x},${T+TH}" fill="${col}"/>`:`<polygon points="${x-PW/2+1},${B} ${x+PW/2-1},${B} ${x},${B-TH}" fill="${col}"/>`;
+  h+=`<text x="${x}" y="${top?T-4:B+12}" text-anchor="middle" font-size="11" fill="#d9c9b4" font-family="system-ui,sans-serif">${n}</text>`;
+  const c=s.p[n],cnt=Math.abs(c),shown=Math.min(cnt,5);
+  for(let k=0;k<shown;k++){const y=top?T+R+1+k*2*R:B-R-1-k*2*R;const last=k===shown-1;let ex='';
+   if(last&&c>0&&srcs.has(n))ex=` stroke="${G.sel===n?OK:SEL}" stroke-width="3.5"`;
+   h+=checker(x,y,c>0,ex);
+   if(last&&cnt>5)h+=`<text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="600" fill="${c>0?'#1f1a17':'#fbf7ee'}" font-family="system-ui,sans-serif">${cnt}</text>`}
+  if(dests.has(n)){const k=Math.min(c>0?cnt:0,5);const y=top?T+R+1+k*2*R:B-R-1-k*2*R;
+   h+=`<circle cx="${x}" cy="${Math.max(T+R,Math.min(B-R,y))}" r="${R}" fill="none" stroke="${OK}" stroke-width="3" stroke-dasharray="4 3"/>`}
+  h+=`<rect data-t="${n}" x="${x-PW/2}" y="${top?T:H/2}" width="${PW}" height="${(B-T)/2}" fill="transparent" style="cursor:pointer"/>`;
+ }
+ const bcx=bx+BW/2;
+ if(s.bar){const y=H/2-R-4;h+=checker(bcx,y,true,srcs.has(25)?` stroke="${G.sel===25?OK:SEL}" stroke-width="3.5"`:'');if(s.bar>1)h+=`<text x="${bcx}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="600" fill="#1f1a17">${s.bar}</text>`}
+ if(s.obar){const y=H/2+R+4;h+=checker(bcx,y,false);if(s.obar>1)h+=`<text x="${bcx}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="600" fill="#fbf7ee">${s.obar}</text>`}
+ h+=`<rect data-t="25" x="${bx}" y="${T}" width="${BW}" height="${(B-T)/2}" fill="transparent" style="cursor:pointer"/>`;
+ for(let k=0;k<s.off;k++)h+=`<rect x="${tx+5}" y="${B-4-(k+1)*7}" width="${TR-8}" height="5" rx="1" fill="#fbf7ee"/>`;
+ for(let k=0;k<s.ooff;k++)h+=`<rect x="${tx+5}" y="${T+4+k*7}" width="${TR-8}" height="5" rx="1" fill="#1f1a17" stroke="#6b5f55" stroke-width="0.5"/>`;
+ h+=`<rect data-t="0" x="${tx}" y="${H/2}" width="${TR+4}" height="${(B-T)/2}" fill="transparent" style="cursor:pointer"/>`;
+ const used=G.usedVals.slice(),dx=M+3*PW,ai=G.phase==='ai';let i=0;
+ for(const d of G.dice){const ui=used.indexOf(d),u=ui>=0;if(u)used.splice(ui,1);
+  const x=dx-(G.dice.length*30)/2+i*30+3;i++;
+  h+=`<g opacity="${u?0.3:1}"><rect x="${x}" y="${H/2-12}" width="24" height="24" rx="5" fill="${ai?'#1f1a17':'#fbf7ee'}" stroke="#8a7d70"/><text x="${x+12}" y="${H/2+5}" text-anchor="middle" font-size="15" font-weight="700" fill="${ai?'#fbf7ee':'#1f1a17'}" font-family="system-ui,sans-serif">${d}</text></g>`}
+ svg.innerHTML=h;
+ const[pu,pc]=pip(s);
+ $('sU').textContent=G.score[0];$('sC').textContent=G.score[1];
+ $('pU').textContent=pu+' cases à parcourir';$('pC').textContent=pc+' cases à parcourir';
+ const mb=$('main');
+ mb.textContent=G.phase==='move'?(G.seqs.length?'Valider':'Passer'):G.phase==='ai'?'Claude joue…':G.phase==='over'?'Nouvelle partie':'Lancer les dés';
+ $('hint').textContent=G.hints?'Masquer les conseils':'Afficher les conseils';
+ store();
+}
+function tap(t){
+ if(G.phase!=='move')return;const nm=nextMoves();
+ if(G.sel!==null){const mv=nm.find(m=>m[0]===G.sel&&m[1]===t);if(mv){doMove(mv);return}}
+ if(nm.some(m=>m[0]===t)){G.sel=G.sel===t?null:t;render();return}
+ G.sel=null;render();
+}
+svg.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t)tap(Number(t.dataset.t))});
+$('main').addEventListener('click',()=>{
+ if(G.phase==='roll')userRoll();
+ else if(G.phase==='move')finish();
+ else if(G.phase==='over')startGame();
+});
+$('undo').addEventListener('click',()=>{if(G.phase!=='move'){say(G.phase==='ai'?'C’est mon tour, patiente un instant.':'Rien à annuler pour l’instant.');return}
+ G.s=clone(G.start);G.made=[];G.usedVals=[];G.sel=null;say('Tour annulé : rejoue tes dés.');showAdv();autoSel();render()});
+$('hint').addEventListener('click',()=>{G.hints=!G.hints;if(G.phase==='move')showAdv();render()});
+$('new').addEventListener('click',()=>startGame());
+if(saved.game&&saved.game.s&&Array.isArray(saved.game.s.p)){
+ G={s:saved.game.s,phase:'roll',dice:[],seqs:[],made:[],usedVals:[],sel:null,hints:saved.hints!==false,best:null,start:null,score:saved.score||[0,0]};
+ say('Partie reprise. À toi de lancer les dés.');render();
+}else startGame();
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+}
+</script>
+</body>
+</html>
