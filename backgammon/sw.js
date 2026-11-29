@@ -1,6 +1,6 @@
 // Mettre à jour ce numéro à chaque nouvelle version du jeu.
-const CACHE = 'backgammon-v3';
-const FILES = ['./', './index.html', './manifest.json', './icon-180.png','./icon-192.png','./icon-512.png'];
+const CACHE = 'backgammon-v4';
+const FILES = ['./', './index.html', './manifest.json', './icon-180.png','./icon-192.png','./icon-512.png', './engine.wasm', './wasm_exec.js', './engine-worker.js'];
 
 // Installation : on télécharge des copies fraîches (sans passer par le cache du navigateur).
 self.addEventListener('install', e => {

@@ -45,6 +45,8 @@ h1 a{margin-left:auto;font-size:14px;font-weight:500;color:#d9c9b4;text-decorati
 button:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:10px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px}
+select#level{width:100%;min-height:46px;font:500 16px system-ui,sans-serif;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:var(--pad);color:var(--ink);margin-bottom:8px}
+.cred{font-size:13px!important}.cred a{color:var(--ink)}
 details{margin-top:12px;background:var(--pad);border-radius:14px;padding:4px 14px}
 summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
 details p{margin:0 0 10px;font-size:15px;color:var(--mute)}
@@ -80,6 +82,14 @@ details b{color:var(--ink)}
  <p><b>Sortie</b> : quand tes 15 pions sont dans les cases 1 à 6, un dé sort un pion de la case de même valeur. Un dé plus grand que ta case la plus haute sort un pion de cette case.</p>
  <p><b>Points</b> : une victoire vaut 1 point, 2 si l'autre n'a sorti aucun pion (gammon), 3 s'il lui reste en plus un pion sur la barre ou dans la zone du gagnant (backgammon).</p>
 </details>
+<details class="lvl" open>
+ <summary>Niveau et moteur d'analyse</summary>
+ <p><label for="level"><b>Niveau de Claude</b></label></p>
+ <select id="level"><option value="debutant">Débutant (mes règles simples)</option><option value="fort" selected>Fort (GNU Backgammon, rapide)</option><option value="champion">Champion (GNU Backgammon, réfléchit 2 coups)</option></select>
+ <p id="engStat">Moteur : chargement…</p>
+ <p><b>Comment lire les conseils</b> : le moteur calcule tes chances de gagner après chaque coup possible. L'<b>équité</b> résume la valeur de la position : +1 = victoire assurée, −1 = défaite assurée, 0 = partie équilibrée. Après ton coup, je te dis combien il t'a coûté : moins de 0,04 c'est un très bon coup, de 0,04 à 0,08 une imprécision, de 0,08 à 0,16 une erreur, au-delà une grosse erreur.</p>
+ <p class="cred">Conseils et niveaux Fort et Champion : moteur de <a href="https://www.gnu.org/software/gnubg/">GNU Backgammon</a>, via <a href="https://github.com/foochu/bgweb-api">bgweb-api</a>, logiciels libres sous licence GPL v3. Code source du moteur dans le dossier <a href="engine-src/README.md">engine-src</a> de ce jeu.</p>
+</details>
 </div>
 <script>
 {
@@ -90,7 +100,8 @@ const $=id=>document.getElementById(id);
 const svg=$('b');
 let G=null,saved={};
 try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){saved={}}
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({score:G.score,hints:G.hints,game:G.phase==='roll'?{s:G.s}:null}))}catch(e){}};
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({score:G.score,hints:G.hints,level:LEVEL,game:G.phase==='roll'?{s:G.s}:null}))}catch(e){}};
+let LEVEL=['debutant','fort','champion'].includes(saved.level)?saved.level:'fort';
 const r6=()=>1+Math.floor(Math.random()*6);
 const roll=()=>{const a=r6(),b=r6();return a===b?[a,a,a,a]:[a,b]};
 const dstr=d=>d[0]===d[1]?'un double '+d[0]:d[0]+' et '+d[1];
@@ -191,18 +202,42 @@ const say=t=>{$('msg').textContent=t};
 function cands(){return G.seqs.filter(q=>G.made.every((m,i)=>q.m[i]&&q.m[i][0]===m[0]&&q.m[i][1]===m[1]))}
 function nextMoves(){const k=G.made.length,seen=new Set(),r=[];for(const q of cands())if(q.m.length>k){const m=q.m[k],kk=m[0]+'-'+m[1];if(!seen.has(kk)){seen.add(kk);r.push(m)}}return r}
 function autoSel(){const nm=nextMoves();if(nm.length&&nm.every(m=>m[0]===25))G.sel=25}
+const ENG={ready:false,failed:false,w:null,id:0,cb:{}};
+function engStatus(){const el=$('engStat');if(!el)return;el.textContent=ENG.ready?'Moteur GNU Backgammon : prêt. Les conseils sont ceux d\u2019un joueur de niveau mondial.':ENG.failed?'Moteur indisponible sur cet appareil : conseils et niveau simplifiés.':'Moteur GNU Backgammon : chargement (la première fois, il faut du réseau)…'}
+function engStart(){try{ENG.w=new Worker('engine-worker.js');ENG.w.onmessage=e=>{const d=e.data;if(d.ready){ENG.ready=true;engStatus();if(G&&G.phase==='move'&&!G.eng)engAdvise();return}if(d.fail){ENG.failed=true;engStatus();return}const f=ENG.cb[d.id];delete ENG.cb[d.id];if(f)f(d.res)};ENG.w.onerror=()=>{ENG.failed=true;engStatus()}}catch(e){ENG.failed=true}engStatus()}
+function engAsk(st,dice,plies){return new Promise(res=>{if(!ENG.ready)return res(null);const id=++ENG.id;ENG.cb[id]=res;const me=[],op=[];for(let i=1;i<=24;i++){me.push(Math.max(0,st.p[i]));op.push(Math.max(0,-st.p[25-i]))}me.push(st.bar);op.push(st.obar);ENG.w.postMessage({id,me,op,d1:dice[0],d2:dice[1],plies});setTimeout(()=>{if(ENG.cb[id]){delete ENG.cb[id];res(null)}},30000)})}
+function engMap(st,seqs,list){
+ if(!Array.isArray(list)||!list.length)return null;
+ const byKey=new Map(seqs.map(q=>[key(q.s),q])),ev=new Map();let best=null,second=null;
+ for(const mv of list){let t=st,ok=true;for(const[f,to]of mv.play){if(f===25?t.bar<1:t.p[f]<1){ok=false;break}t=apply(t,f,to)}if(!ok)continue;const k=key(t);if(ev.has(k))continue;ev.set(k,mv);if(byKey.has(k)){if(!best)best=byKey.get(k);else if(!second)second=byKey.get(k)}}
+ return best?{best,second,ev,top:ev.get(key(best.s))}:null;
+}
+const pct=x=>Math.round(x*100);
+const eqf=x=>(x>=0?'+':'\u2212')+Math.abs(x).toFixed(2).replace('.',',');
+function engAdvise(){
+ const tid=G.turnId,st=G.start,dice=G.dice,seqs=G.seqs;
+ G.engP=engAsk(st,dice,2).then(r=>{if(G.turnId!==tid)return;const m=engMap(st,seqs,r);if(m){G.eng=m;G.best=m.best}showAdv();render();return m});
+ return G.engP;
+}
 function showAdv(){
+ if(G.hints&&G.eng){const e=G.eng,t=e.top,p=t.p;
+  let txt='Mon conseil (moteur GNU Backgammon) : '+fmt(e.best.m)+'. Tes chances de gagner après ce coup : '+pct(p[0])+' %'+(p[1]>0.05?' (dont '+pct(p[1])+' % de gammon)':'')+', équité '+eqf(t.eq)+'. Ça '+why(e.best,G.start)+'.';
+  if(e.second){const s2=e.ev.get(key(e.second.s));const d=t.eq-s2.eq;txt+=d<0.02?' Le 2e meilleur coup, '+fmt(e.second.m)+', est presque aussi bon.':' Les autres coups sont moins bons (le 2e, '+fmt(e.second.m)+', coûte '+d.toFixed(2).replace('.',',')+' d\u2019équité).'}
+  $('adv').textContent=txt+backNote(e.best.s);return}
+ if(G.hints&&G.engP&&!G.eng&&ENG.ready){$('adv').textContent='Le moteur analyse les coups possibles…';return}
+ if(!G.best){$('adv').textContent='';return}
  if(!G.best){$('adv').textContent='';return}
  $('adv').textContent=G.hints?'Mon conseil : '+fmt(G.best.m)+'. '+(G.best.book?'C’est le coup d’ouverture classique avec '+G.best.book[0]+' et '+G.best.book[1]+' : ça '+BOOKWHY[G.best.book]+'.':'Ça '+why(G.best,G.start)+'.'+backNote(G.best.s)):'Conseils masqués.';
 }
 function userRoll(dice,intro){
- G.dice=dice||roll();G.seqs=gen(G.s,G.dice);G.made=[];G.usedVals=[];G.start=clone(G.s);G.phase='move';G.sel=null;
+ G.dice=dice||roll();G.seqs=gen(G.s,G.dice);G.made=[];G.usedVals=[];G.start=clone(G.s);G.phase='move';G.sel=null;G.turnId=(G.turnId||0)+1;G.eng=null;G.engP=null;
  G.best=G.seqs.length?pickBest(G.seqs,G.s,G.dice):null;
  const pre=(intro||'')+'Tu fais '+dstr(G.dice)+'. ';
  if(G.seqs.length){
   const n=G.seqs[0].m.length,full=G.dice.length;
   say(pre+(G.s.bar?'Commence par rentrer ton pion de la barre. ':'Touche un pion entouré en bleu, puis sa case d’arrivée en vert.')+(n<full?' Attention : tu ne pourras jouer que '+plural(n,'dé')+' sur '+full+'.':''));
  }else say(pre+blockedReason(G.s,G.dice)+' Touche « Passer ».');
+ if(G.seqs.length>1&&ENG.ready)engAdvise();
  showAdv();autoSel();render();
 }
 function doMove(mv){
@@ -214,17 +249,27 @@ function doMove(mv){
  }
  autoSel();render();
 }
-function finish(){
+async function finish(){
  if(nextMoves().length){say('Il te reste des dés à jouer.');return}
+ if(G.busy)return;
+ if(G.engP&&!G.eng){G.busy=true;say('Le moteur termine son analyse…');await G.engP;G.busy=false}
+ if(G.eng){const e=G.eng,u=e.ev.get(key(G.s)),t=e.top;
+  if(u){const d=Math.max(0,t.eq-u.eq),w=Math.max(0,pct(t.p[0])-pct(u.p[0]));
+   const lab=d<0.005?'Parfait':d<0.04?'Très bon coup':d<0.08?'Imprécision':d<0.16?'Erreur':'Grosse erreur';
+   $('adv').textContent=d<0.005?'Parfait : c\u2019est le meilleur coup selon le moteur.':lab+' : ton coup coûte '+d.toFixed(2).replace('.',',')+' d\u2019équité'+(w?' (environ '+w+' % de chances de gagner en moins)':'')+'. Le meilleur était '+fmt(e.best.m)+' : ça '+why(e.best,G.start)+'.'+backNote(G.s);
+   G.stats=G.stats||{n:0,err:0};G.stats.n++;if(d>=0.08)G.stats.err++;
+   aiTurn();return}}
  if(G.best)$('adv').textContent=key(G.s)===key(G.best.s)?'Bien joué : c’est exactement le coup que je conseillais.':'Mon choix aurait été '+fmt(G.best.m)+' : ça '+(G.best.book?BOOKWHY[G.best.book]+' (coup d’ouverture classique)':why(G.best,G.start))+'.'+backNote(G.s);
  aiTurn();
 }
-function aiTurn(dice,intro){
+async function aiTurn(dice,intro){
  G.phase='ai';G.sel=null;const d=dice||roll();const gid=G;G.dice=d;G.usedVals=[];
  const f=flip(G.s),seqs=gen(f,d);
  if(!seqs.length){say((intro||'')+'Je fais '+dstr(d)+' : '+(G.s.obar?'mon pion sur la barre ne peut pas rentrer, tes cases sont bloquées':'je ne peux rien jouer')+'. À toi de lancer les dés.');G.phase='roll';render();return}
- const best=pickBest(seqs,f,d);let cur=f,i=0;
  say((intro||'')+'Je fais '+dstr(d)+'…');render();
+ let best=null;
+ if(LEVEL!=='debutant'&&ENG.ready&&seqs.length>1){const r=await engAsk(f,d,LEVEL==='champion'?2:0);if(G!==gid)return;const m=engMap(f,seqs,r);if(m)best=m.best}
+ if(!best)best=pickBest(seqs,f,d);let cur=f,i=0;
  const step=()=>{
   if(G!==gid)return;
   if(i>=best.m.length){say((intro||'')+'J’ai fait '+dstr(d)+' et joué '+fmt(best.m,true)+'. À toi de lancer les dés.');G.phase='roll';render();return}
@@ -313,6 +358,9 @@ if(saved.game&&saved.game.s&&Array.isArray(saved.game.s.p)){
  G={s:saved.game.s,phase:'roll',dice:[],seqs:[],made:[],usedVals:[],sel:null,hints:saved.hints!==false,best:null,start:null,score:saved.score||[0,0]};
  say('Partie reprise. À toi de lancer les dés.');render();
 }else startGame();
+$('level').value=LEVEL;$('level').addEventListener('change',e=>{LEVEL=e.target.value;store()});
+engStart();
+window.__bg={get G(){return G},finish,doMove,nextMoves,userRoll,ENG};
 if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 }
 </script>
