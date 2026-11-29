@@ -132,16 +132,39 @@ function pip(s){let a=s.bar*25,b=s.obar*25;for(let i=1;i<=24;i++){if(s.p[i]>0)a+
 function evalS(s){
  const[a,b]=pip(s);let v=b-a;
  if(!hasContact(s))return v*1.5+s.off*3;
- let run=0,best=0,home=0;
+ let run=0,best=0,home=0,ohome=0,myHome=0,oppHome=0;
+ for(let i=19;i<=24;i++){if(s.p[i]<=-2)ohome++;if(s.p[i]<0)oppHome-=s.p[i]}
+ for(let i=1;i<=6;i++)if(s.p[i]>0)myHome+=s.p[i];
  for(let i=1;i<=24;i++){const c=s.p[i];
-  if(c>=2){v+=i<=6?(i>=4?6:4):i===7?5:i<=11?2:0.5;if(i<=6)home++;run++;if(run>best)best=run}else run=0;
+  if(c>=2){v+=i<=6?(i>=4?6:4):i===7?5:i<=11?2:(i===20||i===21)?3:0.5;if(i<=6)home++;run++;if(run>best)best=run}else run=0;
   if(c>3)v-=(c-3);
   if(c===1){let sh=0;if(s.obar)sh+=SHOT[i]||0;for(let j=1;j<i;j++)if(s.p[j]<0)sh+=SHOT[i-j]||0;v-=Math.min(36,sh)/36*(25-i+10)}}
  if(best>=3)v+=best*best;
  v+=s.obar*(4+home*3);
+ // pions restés au fond, chez l'adversaire : de plus en plus coûteux au fil de la partie
+ const st=1+myHome/6,ost=1+oppHome/6;
+ for(let i=19;i<=24;i++)if(s.p[i]>0){let bl=0;for(let j=i-6;j<i;j++)if(j>=1&&s.p[j]<=-2)bl++;v-=s.p[i]*(3+2.5*bl+ohome*1.2)*st}
+ for(let i=1;i<=6;i++)if(s.p[i]<0){let bl=0;for(let j=i+1;j<=i+6;j++)if(j<=24&&s.p[j]>=2)bl++;v+=(-s.p[i])*(3+2.5*bl+home*1.2)*ost}
+ v-=s.bar*(3+ohome*2);
  return v;
 }
-function pickBest(seqs){let best=null,bv=-1e9;for(const q of seqs){const v=evalS(q.s);if(v>bv){bv=v;best=q}}return best}
+const BOOK={'31':[[8,5],[6,5]],'42':[[8,4],[6,4]],'53':[[8,3],[6,3]],'61':[[13,7],[8,7]],'64':[[24,18],[18,14]],'65':[[24,18],[18,13]],'62':[[24,18],[13,11]],'63':[[24,18],[13,10]],'51':[[13,8],[24,23]],'52':[[13,8],[13,11]],'54':[[24,20],[13,8]],'41':[[24,23],[13,9]],'43':[[24,20],[13,10]],'32':[[24,21],[13,11]],'21':[[13,11],[24,23]]};
+const BOOKWHY={'31':'construit ta case 5, la plus précieuse','42':'construit ta case 4','53':'construit ta case 3','61':'construit la case 7, qui bloque mes pions du fond','64':'fait courir un pion du fond vers l’extérieur avant que je ferme ma zone','65':'fait sortir un pion du fond jusqu’à ta case 13 en sécurité','62':'avance un pion du fond et prépare une nouvelle case','63':'avance un pion du fond et prépare une nouvelle case','51':'descend un pion et sépare tes pions du fond pour qu’ils ne soient pas bloqués','52':'descend deux pions pour préparer de nouvelles cases','54':'avance un pion du fond et descend un pion','41':'sépare tes pions du fond et descend un pion','43':'avance un pion du fond et descend un pion','32':'avance un pion du fond et descend un pion','21':'descend un pion et sépare tes pions du fond'};
+const START=key(init());
+function bookMove(s0,seqs,dice){
+ if(dice.length!==2||key(s0)!==START)return null;
+ const k=Math.max(...dice)+''+Math.min(...dice),bm=BOOK[k];if(!bm)return null;
+ let t=s0;for(const[f,to]of bm)t=apply(t,f,to);const kk=key(t);
+ const q=seqs.find(x=>key(x.s)===kk);return q?Object.assign({book:k},q):null;
+}
+function backCount(s){let n=s.bar;for(let i=19;i<=24;i++)if(s.p[i]>0)n+=s.p[i];return n}
+function backNote(s){
+ const n=backCount(s);if(!n||!hasContact(s))return'';
+ let ohome=0;for(let i=19;i<=24;i++)if(s.p[i]<=-2)ohome++;
+ if(ohome>=3)return' Attention : '+(n>1?'tes '+n+' pions restés':'ton pion resté')+' au fond risque'+(n>1?'nt':'')+' d’être enfermé'+(n>1?'s':'')+' : ma zone se referme ('+ohome+' cases bloquées), fais-'+(n>1?'les':'le')+' sortir dès que tu peux.';
+ return'';
+}
+function pickBest(seqs,s0,dice){if(s0){const b=bookMove(s0,seqs,dice);if(b)return b}let best=null,bv=-1e9;for(const q of seqs){const v=evalS(q.s);if(v>bv){bv=v;best=q}}return best}
 function fmt(m,ai){return m.map(x=>{const f=x[0]===25?'barre':(ai?25-x[0]:x[0]);const t=x[1]===0?'sortie':(ai?25-x[1]:x[1]);return f+'→'+t+(x[3]?'*':'')}).join(', ')}
 function why(q,b){
  const a=q.s,r=[];const hits=q.m.filter(x=>x[3]).length;
@@ -149,6 +172,7 @@ function why(q,b){
  const mk=[];for(let i=1;i<=24;i++)if(b.p[i]<2&&a.p[i]>=2)mk.push(i);
  if(mk.length)r.push('construit la case '+mk.join(' et la case '));
  if(a.off>b.off)r.push('sort '+plural(a.off-b.off,'pion'));
+ const eb=backCount(b)-backCount(a);if(eb>0&&a.bar===0)r.push('fait sortir '+(eb>1?eb+' pions':'un pion')+' du fond, de ma zone où il'+(eb>1?'s':'')+' risquai'+(eb>1?'ent':'t')+' d’être enfermé'+(eb>1?'s':''));
  if(hasContact(a)){const bl=[];for(let i=1;i<=24;i++)if(a.p[i]===1)bl.push(i);
   r.push(bl.length?'laisse un pion seul en '+bl.slice(0,3).join(', ')+' (il peut être frappé)':'ne laisse aucun pion seul')}
  else r.push('les deux camps sont séparés : c’est une course, avance au plus vite');
@@ -169,11 +193,11 @@ function nextMoves(){const k=G.made.length,seen=new Set(),r=[];for(const q of ca
 function autoSel(){const nm=nextMoves();if(nm.length&&nm.every(m=>m[0]===25))G.sel=25}
 function showAdv(){
  if(!G.best){$('adv').textContent='';return}
- $('adv').textContent=G.hints?'Mon conseil : '+fmt(G.best.m)+'. Ça '+why(G.best,G.start)+'.':'Conseils masqués.';
+ $('adv').textContent=G.hints?'Mon conseil : '+fmt(G.best.m)+'. '+(G.best.book?'C’est le coup d’ouverture classique avec '+G.best.book[0]+' et '+G.best.book[1]+' : ça '+BOOKWHY[G.best.book]+'.':'Ça '+why(G.best,G.start)+'.'+backNote(G.best.s)):'Conseils masqués.';
 }
 function userRoll(dice,intro){
  G.dice=dice||roll();G.seqs=gen(G.s,G.dice);G.made=[];G.usedVals=[];G.start=clone(G.s);G.phase='move';G.sel=null;
- G.best=G.seqs.length?pickBest(G.seqs):null;
+ G.best=G.seqs.length?pickBest(G.seqs,G.s,G.dice):null;
  const pre=(intro||'')+'Tu fais '+dstr(G.dice)+'. ';
  if(G.seqs.length){
   const n=G.seqs[0].m.length,full=G.dice.length;
@@ -192,14 +216,14 @@ function doMove(mv){
 }
 function finish(){
  if(nextMoves().length){say('Il te reste des dés à jouer.');return}
- if(G.best)$('adv').textContent=key(G.s)===key(G.best.s)?'Bien joué : c’est exactement le coup que je conseillais.':'Mon choix aurait été '+fmt(G.best.m)+' : ça '+why(G.best,G.start)+'.';
+ if(G.best)$('adv').textContent=key(G.s)===key(G.best.s)?'Bien joué : c’est exactement le coup que je conseillais.':'Mon choix aurait été '+fmt(G.best.m)+' : ça '+(G.best.book?BOOKWHY[G.best.book]+' (coup d’ouverture classique)':why(G.best,G.start))+'.'+backNote(G.s);
  aiTurn();
 }
 function aiTurn(dice,intro){
  G.phase='ai';G.sel=null;const d=dice||roll();const gid=G;G.dice=d;G.usedVals=[];
  const f=flip(G.s),seqs=gen(f,d);
  if(!seqs.length){say((intro||'')+'Je fais '+dstr(d)+' : '+(G.s.obar?'mon pion sur la barre ne peut pas rentrer, tes cases sont bloquées':'je ne peux rien jouer')+'. À toi de lancer les dés.');G.phase='roll';render();return}
- const best=pickBest(seqs);let cur=f,i=0;
+ const best=pickBest(seqs,f,d);let cur=f,i=0;
  say((intro||'')+'Je fais '+dstr(d)+'…');render();
  const step=()=>{
   if(G!==gid)return;
