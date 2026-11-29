@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0e4a34">
+<title>Patches</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Patches">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+:root{color-scheme:light dark;
+--felt:light-dark(#0e4a34,#0a2e21);--felt2:light-dark(#12603f,#0e3d2c);
+--pad:light-dark(#fbfaf5,#18211d);--ink:light-dark(#1b1f1d,#ecefe9);--mute:light-dark(#5d6661,#9aa69f);
+--line:light-dark(#d9d8cc,#34443c);--red:light-dark(#c8102e,#ff5a6e);--chip:light-dark(#eeede4,#223029);
+--ok:light-dark(#0e7a4c,#4fd39a);--cell:light-dark(#ffffff,#202b26);--given:light-dark(#e9e7dc,#2a3832)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--felt);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;
+background-image:radial-gradient(ellipse at 50% 0,var(--felt2),transparent 70%);min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(3vw,10px,env(safe-area-inset-right)) max(48px,env(safe-area-inset-bottom))}
+h1{font:700 22px/1.1 "Barlow Condensed",sans-serif;color:#f4f1e6;margin:4px 4px 12px;letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+h1 #ttl{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbtn{font:500 14px system-ui,sans-serif;color:#e8f1ec;background:rgba(255,255,255,.12);border:0;border-radius:10px;padding:0 12px;min-height:36px;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer;white-space:nowrap}
+.card{background:var(--pad);border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.card h2{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}
+.row{margin-bottom:14px}.lab{font-size:14px;font-weight:600;color:var(--mute);margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:var(--chip);color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--pad)}
+button{font-family:Barlow,sans-serif;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.big{display:block;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--red);color:#fff;font:700 20px "Barlow Condensed",sans-serif;cursor:pointer;margin-top:8px}
+.big.alt{background:var(--chip);color:var(--ink)}
+.bests{font-size:14px;color:var(--mute);margin-top:10px}
+.status{display:flex;align-items:center;gap:10px;color:#f4f1e6;margin:0 4px}
+#timer{font:700 26px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+#info{flex:1;font-size:15px;opacity:.85;text-align:right}
+.mini{min-width:44px;min-height:40px;border:0;border-radius:10px;background:rgba(255,255,255,.12);color:#f4f1e6;font-size:14px;cursor:pointer}
+.boardcard{padding:12px;touch-action:none;user-select:none;-webkit-user-select:none}
+#board{position:relative;margin:0 auto;width:100%}
+.msg{min-height:22px;text-align:center;font-weight:600;font-size:15px;margin-top:8px;color:var(--mute)}
+.msg.bad{color:var(--red)}.msg.good{color:var(--ok)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tools button{flex:1 1 calc(50% - 8px);min-height:46px;border:0;border-radius:12px;background:var(--pad);color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--pad)}
+.tools button:disabled{opacity:.45}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;color:#f4f1e6;margin:6px 4px 0}
+.chk input{width:22px;height:22px;accent-color:var(--red)}
+.tips{background:var(--pad);border-radius:14px;padding:12px 14px;font-size:15px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.rules summary{font:700 20px "Barlow Condensed",sans-serif;cursor:pointer;min-height:32px}
+.rules p,.rules li{font-size:15px}.rules ul{padding-left:20px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.ov[hidden]{display:none}
+.ovc{background:var(--pad);border-radius:18px;padding:22px;max-width:380px;width:100%;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.2)}
+.ovc h2{font:700 30px "Barlow Condensed",sans-serif;margin:0 0 6px}
+.pad{display:grid;gap:6px;margin-top:12px}
+.pad button{min-height:50px;border:0;border-radius:12px;background:var(--pad);color:var(--ink);font:700 24px "Barlow Condensed",sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.18);cursor:pointer}
+.pad button.sm{font:600 15px Barlow,sans-serif}
+.pad button[aria-pressed=true]{background:var(--ink);color:var(--pad)}
+
+.pb{position:relative;display:grid;width:100%;aspect-ratio:1;border:2px solid var(--line);border-radius:10px;background:var(--cell);overflow:hidden}
+.pc{position:relative;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;z-index:2}
+.pr{position:absolute;border-radius:9px;border:3px solid;z-index:1;pointer-events:none;transition:opacity .15s}
+.pr.bad{background-image:repeating-linear-gradient(45deg,rgba(200,16,46,.28) 0 4px,transparent 4px 9px)}
+.pr.pv{border-style:dashed;z-index:3}
+.pr.hint{animation:hl 1s 2}
+@keyframes hl{50%{opacity:.35}}
+.bd{position:relative;width:74%;height:74%;display:flex;align-items:center;justify-content:center}
+.bd svg{position:absolute;inset:0;width:100%;height:100%}
+.bd span{position:relative;font:700 clamp(14px,4.6vw,22px)/1 "Barlow Condensed",sans-serif;color:#fff}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1><span id="ttl">Patches</span><a class="hbtn" href="../">Jeux LinkedIn</a><button id="toSetup" class="hbtn" type="button" hidden>Réglages</button></h1>
+
+<section id="setup" class="card">
+<h2>Nouvelle grille</h2>
+<div id="setupRows"></div>
+<button id="start" class="big" type="button">Commencer la partie</button>
+<button id="resume" class="big alt" type="button" hidden>Reprendre la grille en cours</button>
+<div id="bests" class="bests"></div>
+</section>
+
+<section id="play" hidden>
+<div class="status"><span id="timer">0:00</span><span id="info"></span><button id="pauseB" class="mini" type="button" aria-label="Pause">❚❚</button></div>
+<div class="card boardcard"><div id="board"></div><div id="msg" class="msg" aria-live="polite"></div></div>
+<div class="tools">
+
+<button id="undoB" type="button">↶ Annuler</button>
+<button id="hintB" type="button">💡 Indice</button>
+<button id="clearB" type="button">Tout effacer</button>
+<button id="newB" type="button">Nouvelle grille</button>
+</div>
+<label class="chk"><input type="checkbox" id="showTips"> Afficher les conseils</label>
+<div id="tips" class="tips" hidden></div>
+</section>
+
+<details class="card rules"><summary>Règles du jeu</summary>
+<ul>
+<li>Découpe toute la grille en <b>rectangles</b> (les « patchs »), sans trou ni chevauchement.</li>
+<li>Chaque patch contient <b>exactement un indice</b>.</li>
+<li>Le <b>nombre</b> de l'indice donne le nombre de cases du patch. Sans nombre, la taille est libre.</li>
+<li>La <b>forme</b> de l'indice donne la forme du patch : ◼ carré, ▬ plus large que haut, ▮ plus haut que large, ✛ n'importe quel rectangle (carré compris).</li>
+<li>Glisse le doigt d'un coin à l'autre pour tracer un patch. Touche un patch pour l'effacer.</li>
+<li>Chaque grille n'a qu'une seule solution.</li>
+</ul>
+
+</details>
+</div>
+
+<div id="pauseOv" class="ov" hidden><div class="ovc"><h2>Pause</h2><p>Le chrono est arrêté.</p><button id="unpause" class="big" type="button">Reprendre</button></div></div>
+<div id="winOv" class="ov" hidden><div class="ovc"><h2 id="winT">Bravo !</h2><p id="winP"></p><button id="winNew" class="big" type="button">Nouvelle grille</button><button id="winClose" class="big alt" type="button">Voir la grille</button></div></div>
+
+<script>
+/* Coquille commune : réglages, chrono, annuler, indices, sauvegarde, victoire. */
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
+};
+function fmt(ms) { const s = Math.floor(ms / 1000), m = Math.floor(s / 60); return m + ':' + String(s % 60).padStart(2, '0'); }
+function el(tag, attrs, kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs) { if (k === 'class') e.className = attrs[k]; else if (k === 'text') e.textContent = attrs[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]); else e.setAttribute(k, attrs[k]); }
+  if (kids) for (const c of kids) e.append(c);
+  return e;
+}
+const Shell = {
+  cur: null, undo: [], last: 0, running: false, paused: false,
+  boot() {
+    const G = Game;
+    this.settings = Object.assign({}, ...G.options.map(o => ({ [o.key]: o.def })), store.get(G.id + '-set', {}));
+    const rows = $('#setupRows');
+    for (const o of G.options) {
+      const seg = el('div', { class: 'seg' });
+      for (const [v, lab] of o.values) {
+        const b = el('button', { type: 'button', text: lab, 'aria-pressed': String(this.settings[o.key] === v) });
+        b.onclick = () => { this.settings[o.key] = v; store.set(G.id + '-set', this.settings); [...seg.children].forEach(x => x.setAttribute('aria-pressed', String(x === b))); this.showBests(); };
+        seg.append(b);
+      }
+      rows.append(el('div', { class: 'row' }, [el('div', { class: 'lab', text: o.label }), seg]));
+    }
+    $('#start').onclick = () => this.newGame();
+    $('#resume').onclick = () => this.resume();
+    $('#toSetup').onclick = () => this.toSetup();
+    $('#newB').onclick = () => this.newGame();
+    $('#winNew').onclick = () => { $('#winOv').hidden = true; this.newGame(); };
+    $('#winClose').onclick = () => { $('#winOv').hidden = true; };
+    $('#undoB').onclick = () => this.doUndo();
+    $('#hintB').onclick = () => this.doHint();
+    $('#clearB').onclick = () => { if (!this.cur || this.cur.done) return; this.push(); G.clear(); this.changed(); };
+    $('#pauseB').onclick = () => this.pause(true);
+    $('#unpause').onclick = () => this.pause(false);
+    const tipsOn = store.get(G.id + '-tips', false);
+    $('#showTips').checked = tipsOn;
+    $('#showTips').onchange = e => { store.set(G.id + '-tips', e.target.checked); this.tips(); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.tick(); this.save(); } else this.last = Date.now(); });
+    setInterval(() => this.tick(), 500);
+    this.cur = store.get(G.id + '-cur', null);
+    if (this.cur && !this.cur.done && this.cur.v === G.version) this.resume(); else this.toSetup();
+  },
+  key(s) { return Game.options.map(o => s[o.key]).join('-'); },
+  label(s) { return Game.options.map(o => (o.values.find(v => v[0] === s[o.key]) || [0, s[o.key]])[1]).join(' · '); },
+  showBests() {
+    const b = store.get(Game.id + '-best', {}), k = this.key(this.settings), r = b[k];
+    $('#bests').textContent = r ? this.label(this.settings) + ' : ' + (r.t == null ? '' : 'meilleur temps ' + fmt(r.t) + ' · ') + r.n + ' grille' + (r.n > 1 ? 's' : '') + ' réussie' + (r.n > 1 ? 's' : '') : '';
+  },
+  toSetup() {
+    this.tick(); this.save(); this.running = false;
+    $('#setup').hidden = false; $('#play').hidden = true; $('#toSetup').hidden = true;
+    $('#resume').hidden = !(this.cur && !this.cur.done);
+    this.showBests();
+  },
+  show() { $('#setup').hidden = true; $('#play').hidden = false; $('#toSetup').hidden = false; window.scrollTo(0, 0); },
+  newGame() {
+    this.show(); $('#board').innerHTML = '<p style="text-align:center;padding:40px 0;color:var(--mute)">Préparation de la grille…</p>';
+    $('#info').textContent = this.label(this.settings);
+    setTimeout(() => {
+      const S = Game.create(Object.assign({}, this.settings));
+      this.cur = { v: Game.version, s: Object.assign({}, this.settings), S, t: 0, hints: 0, done: false };
+      this.undo = []; this.start();
+    }, 30);
+  },
+  resume() { this.show(); this.undo = store.get(Game.id + '-undo', []); this.start(); },
+  start() {
+    $('#info').textContent = this.label(this.cur.s);
+    $('#board').innerHTML = ''; this.msg('');
+    Game.mount(this.cur.S, $('#board'));
+    this.running = !this.cur.done; this.last = Date.now(); this.paused = false;
+    this.updTimer(); this.save(); this.tips(); this.updUndo();
+  },
+  tick() {
+    if (!this.cur || !this.running || this.paused || document.hidden || $('#play').hidden) { this.last = Date.now(); return; }
+    const now = Date.now(); this.cur.t += now - this.last; this.last = now; this.updTimer();
+  },
+  updTimer() { $('#timer').textContent = fmt(this.cur ? this.cur.t : 0); },
+  pause(on) { this.tick(); this.paused = on; $('#pauseOv').hidden = !on; this.last = Date.now(); },
+  save() { if (this.cur) { store.set(Game.id + '-cur', this.cur); store.set(Game.id + '-undo', this.undo.slice(-60)); } },
+  push() { this.undo.push(JSON.stringify(Game.snap())); if (this.undo.length > 200) this.undo.shift(); this.updUndo(); },
+  updUndo() { $('#undoB').disabled = !this.undo.length || (this.cur && this.cur.done); },
+  doUndo() { if (!this.undo.length || this.cur.done) return; Game.restore(JSON.parse(this.undo.pop())); this.changed(true); },
+  doHint() {
+    if (!this.cur || this.cur.done) return;
+    const r = Game.hint();
+    if (r) { this.cur.hints++; this.msg(r, ''); this.changed(true); }
+  },
+  msg(t, c) { const m = $('#msg'); m.textContent = t || ''; m.className = 'msg ' + (c || ''); },
+  changed(keepMsg) {
+    if (!keepMsg) this.msg('');
+    Game.render();
+    if (!this.cur.done && Game.solved()) this.win();
+    this.save(); this.tips(); this.updUndo();
+  },
+  tips() {
+    const on = $('#showTips').checked && this.cur && !this.cur.done;
+    $('#tips').hidden = !on;
+    if (on) $('#tips').textContent = Game.tips ? Game.tips() : '';
+  },
+  win() {
+    this.tick(); this.running = false; this.cur.done = true;
+    const b = store.get(Game.id + '-best', {}), k = this.key(this.cur.s), r = b[k] || { t: null, n: 0 };
+    const rec = !this.cur.hints && (r.t == null || this.cur.t < r.t);
+    r.n++; if (rec) r.t = this.cur.t;
+    b[k] = r; store.set(Game.id + '-best', b);
+    $('#winT').textContent = rec ? 'Nouveau record !' : 'Bravo !';
+    $('#winP').textContent = 'Grille résolue en ' + fmt(this.cur.t) + (this.cur.hints ? ' avec ' + this.cur.hints + ' indice' + (this.cur.hints > 1 ? 's' : '') : ' sans indice') + (r.t == null ? '' : '. Meilleur temps sans indice : ' + fmt(r.t)) + '.';
+    this.msg('Grille résolue !', 'good');
+    setTimeout(() => { $('#winOv').hidden = false; }, 450);
+    this.save(); this.updUndo(); this.tips();
+  }
+};
+/* Hasard reproductible pour les tests, sinon Math.random. */
+let rnd = Math.random;
+function ri(n) { return Math.floor(rnd() * n); }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = ri(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+/* Pointeur : appelle down/move/up avec la case sous le doigt (attribut data-i). */
+function pointerCells(root, h) {
+  let active = false, lastI = -1;
+  const cellAt = (x, y) => { const e = document.elementFromPoint(x, y); const c = e && e.closest('[data-i]'); return c && root.contains(c) ? +c.dataset.i : -1; };
+  root.addEventListener('pointerdown', e => { const i = cellAt(e.clientX, e.clientY); if (i < 0) return; active = true; lastI = i; e.preventDefault(); h.down && h.down(i, e); });
+  window.addEventListener('pointermove', e => { if (!active) return; const i = cellAt(e.clientX, e.clientY); if (i >= 0 && i !== lastI) { lastI = i; h.move && h.move(i, e); } });
+  const up = e => { if (!active) return; active = false; h.up && h.up(lastI, e); };
+  window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+}
+
+</script>
+<script>
+/* Patches : découper la grille en rectangles, chacun contenant exactement un indice
+   (nombre de cases et forme : carré, large, haut ou libre). */
+const PL = {
+  partition(n, maxA) {
+    const own = new Array(n * n).fill(-1), rects = [];
+    for (let i = 0; i < n * n; i++) {
+      if (own[i] >= 0) continue;
+      const r0 = (i / n) | 0, c0 = i % n; let wmax = 0; while (c0 + wmax < n && own[r0 * n + c0 + wmax] < 0) wmax++;
+      const opts = [];
+      for (let w = 1; w <= wmax; w++) for (let h = 1; r0 + h <= n; h++) {
+        if (w * h > maxA) break;
+        let free = true; for (let c = c0; c < c0 + w; c++) if (own[(r0 + h - 1) * n + c] >= 0) free = false;
+        if (!free) break;
+        const a = w * h, wt = a === 1 ? 0.15 : a <= 3 ? 1 : a <= 6 ? 1.6 : 1;
+        opts.push([w, h, wt]);
+      }
+      let t = rnd() * opts.reduce((s, o) => s + o[2], 0), pick = opts[0];
+      for (const o of opts) { t -= o[2]; if (t <= 0) { pick = o; break; } }
+      const [w, h] = pick, k = rects.length;
+      rects.push({ r: r0, c: c0, w, h });
+      for (let r = r0; r < r0 + h; r++) for (let c = c0; c < c0 + w; c++) own[r * n + c] = k;
+    }
+    return rects;
+  },
+  shapeOf(w, h) { return w === h ? 'sq' : w > h ? 'wide' : 'tall'; },
+  cands(n, clues, k) {
+    const cl = clues[k], cr = (cl.i / n) | 0, cc = cl.i % n, out = [], others = clues.filter((_, j) => j !== k).map(x => x.i);
+    for (let r = 0; r <= cr; r++) for (let c = 0; c <= cc; c++) for (let h = cr - r + 1; r + h <= n; h++) for (let w = cc - c + 1; c + w <= n; w++) {
+      if (cl.a && w * h !== cl.a) continue;
+      if (cl.s !== 'any' && PL.shapeOf(w, h) !== cl.s) continue;
+      if (others.some(i => { const ir = (i / n) | 0, ic = i % n; return ir >= r && ir < r + h && ic >= c && ic < c + w; })) continue;
+      out.push({ r, c, w, h });
+    }
+    return out;
+  },
+  generate(n, level) {
+    for (let tries = 0; ; tries++) {
+      const rects = PL.partition(n, n <= 5 ? 6 : n <= 6 ? 8 : 10);
+      const clues = rects.map(R => ({ i: (R.r + ri(R.h)) * n + R.c + ri(R.w), a: R.w * R.h, s: PL.shapeOf(R.w, R.h) }));
+      if (PL.countFull(n, clues, 2) !== 1) continue;
+      const hide = [0.15, 0.45, 1][level];
+      for (const k of shuffle([...clues.keys()])) {
+        if (rnd() < hide) { const a = clues[k].a; clues[k].a = 0; if (PL.countFull(n, clues, 2) !== 1) clues[k].a = a; }
+        if (rnd() < hide) { const s = clues[k].s; clues[k].s = 'any'; if (PL.countFull(n, clues, 2) !== 1) clues[k].s = s; }
+      }
+      return { n, rects, clues };
+    }
+  },
+  // compte les découpages qui couvrent toute la grille
+  countFull(n, clues, limit) {
+    const C = clues.map((_, k) => PL.cands(n, clues, k));
+    const cover = new Uint8Array(n * n), used = new Uint8Array(clues.length); let cnt = 0;
+    const cell2 = []; for (let i = 0; i < n * n; i++) cell2.push([]);
+    C.forEach((L, k) => L.forEach(R => { for (let r = R.r; r < R.r + R.h; r++) for (let c = R.c; c < R.c + R.w; c++) cell2[r * n + c].push([k, R]); }));
+    const fits = R => { for (let r = R.r; r < R.r + R.h; r++) for (let c = R.c; c < R.c + R.w; c++) if (cover[r * n + c]) return false; return true; };
+    const set = (R, v) => { for (let r = R.r; r < R.r + R.h; r++) for (let c = R.c; c < R.c + R.w; c++) cover[r * n + c] = v; };
+    const go = () => {
+      // case non couverte avec le moins d'options
+      let bi = -1, bo = null;
+      for (let i = 0; i < n * n; i++) if (!cover[i]) { const o = cell2[i].filter(([k, R]) => !used[k] && fits(R)); if (!o.length) return false; if (!bo || o.length < bo.length) { bi = i; bo = o; if (o.length === 1) break; } }
+      if (bi < 0) { cnt++; return cnt >= limit; }
+      for (const [k, R] of bo) { used[k] = 1; set(R, 1); const st = go(); set(R, 0); used[k] = 0; if (st) return true; }
+      return false;
+    };
+    go(); return cnt;
+  }
+};
+if (typeof module !== 'undefined') module.exports = PL;
+
+</script>
+<script>
+const PCOL = ['#e8684a','#3f8ae0','#3aa76d','#e3a21a','#9b6ad6','#e0569a','#1fa6a0','#8a6d4c','#d9822b','#5c6bc0','#7cb342','#c0392b','#00897b','#6d4c41','#ab47bc','#546e7a','#f06292','#43a047','#1e88e5','#fb8c00'];
+const Game = {
+  id: 'patches', version: 1,
+  options: [
+    { key: 'n', label: 'Taille de la grille', def: 6, values: [[5, '5×5'], [6, '6×6'], [7, '7×7'], [8, '8×8']] },
+    { key: 'lv', label: 'Difficulté', def: 1, values: [[0, 'Facile'], [1, 'Moyen'], [2, 'Difficile']] }
+  ],
+  create(s) { const p = PL.generate(s.n, s.lv); return { n: s.n, sol: p.rects, clues: p.clues, rects: [] }; },
+  badge(cl, col) {
+    const sh = { sq: '<rect x="12" y="12" width="76" height="76" rx="14"/>', wide: '<rect x="4" y="24" width="92" height="52" rx="13"/>', tall: '<rect x="24" y="4" width="52" height="92" rx="13"/>', any: '<path d="M36 6h28v30h30v28H64v30H36V64H6V36h30z" stroke-linejoin="round"/>' }[cl.s];
+    return `<div class="bd"><svg viewBox="0 0 100 100"><g fill="${col}">${sh}</g></svg><span>${cl.a || ''}</span></div>`;
+  },
+  mount(S, root) {
+    this.S = S; const n = S.n;
+    const b = el('div', { class: 'pb' }); b.style.gridTemplateColumns = b.style.gridTemplateRows = `repeat(${n},minmax(0,1fr))`;
+    this.clueAt = new Array(n * n).fill(-1); S.clues.forEach((c, k) => this.clueAt[c.i] = k);
+    for (let i = 0; i < n * n; i++) { const k = this.clueAt[i]; const d = el('div', { class: 'pc', 'data-i': i }); if (k >= 0) d.innerHTML = this.badge(S.clues[k], PCOL[k % PCOL.length]); b.append(d); }
+    this.layer = el('div'); this.pv = el('div', { class: 'pr pv' }); this.pv.hidden = true;
+    b.append(this.layer, this.pv); root.append(b); this.b = b;
+    let a = -1, last = -1, moved = false;
+    pointerCells(b, {
+      down: i => { if (Shell.cur.done) return; a = i; last = i; moved = false; this.preview(a, i); },
+      move: i => { if (a < 0) return; moved = true; last = i; this.preview(a, i); },
+      up: () => {
+        if (a < 0) return; this.pv.hidden = true;
+        const R = this.box(a, last), S = this.S, k = this.rectAt(a);
+        Shell.push();
+        if (!moved && k >= 0) S.rects.splice(k, 1);
+        else { S.rects = S.rects.filter(Q => !this.overlap(Q, R)); S.rects.push(R); }
+        a = -1; Shell.changed();
+      }
+    });
+    this.render();
+  },
+  box(a, b) { const n = this.S.n, ar = (a / n) | 0, ac = a % n, br = (b / n) | 0, bc = b % n; return { r: Math.min(ar, br), c: Math.min(ac, bc), h: Math.abs(ar - br) + 1, w: Math.abs(ac - bc) + 1 }; },
+  overlap(P, Q) { return P.r < Q.r + Q.h && Q.r < P.r + P.h && P.c < Q.c + Q.w && Q.c < P.c + P.w; },
+  inside(R, i) { const n = this.S.n, r = (i / n) | 0, c = i % n; return r >= R.r && r < R.r + R.h && c >= R.c && c < R.c + R.w; },
+  rectAt(i) { return this.S.rects.findIndex(R => this.inside(R, i)); },
+  place(d, R, col) { const n = this.S.n, p = 100 / n; Object.assign(d.style, { left: `calc(${R.c * p}% + 2px)`, top: `calc(${R.r * p}% + 2px)`, width: `calc(${R.w * p}% - 4px)`, height: `calc(${R.h * p}% - 4px)`, borderColor: col, backgroundColor: col + '33' }); },
+  preview(a, i) { const R = this.box(a, i), ks = this.clues(R); this.pv.hidden = false; this.place(this.pv, R, ks.length === 1 ? PCOL[ks[0] % PCOL.length] : '#888888'); },
+  clues(R) { return this.S.clues.map((c, k) => this.inside(R, c.i) ? k : -1).filter(k => k >= 0); },
+  okRect(R) { const ks = this.clues(R); if (ks.length !== 1) return false; const cl = this.S.clues[ks[0]]; return (!cl.a || cl.a === R.w * R.h) && (cl.s === 'any' || cl.s === PL.shapeOf(R.w, R.h)); },
+  render() {
+    const S = this.S; this.layer.innerHTML = ''; this.rdivs = [];
+    for (const R of S.rects) {
+      const ks = this.clues(R), d = el('div', { class: 'pr' + (this.okRect(R) || ks.length === 0 ? '' : ' bad') });
+      this.place(d, R, ks.length === 1 ? PCOL[ks[0] % PCOL.length] : '#888888'); this.layer.append(d); this.rdivs.push(d);
+    }
+    const cov = S.rects.reduce((s, R) => s + R.w * R.h, 0);
+    if (!Shell.cur.done) $('#info').textContent = cov + ' / ' + S.n * S.n + ' cases';
+  },
+  solved() { const S = this.S; return S.rects.reduce((s, R) => s + R.w * R.h, 0) === S.n * S.n && S.rects.every(R => this.okRect(R)); },
+  snap() { return this.S.rects.map(R => Object.assign({}, R)); },
+  restore(x) { this.S.rects = x; },
+  clear() { this.S.rects = []; },
+  same(P, Q) { return P.r === Q.r && P.c === Q.c && P.w === Q.w && P.h === Q.h; },
+  hint() {
+    const S = this.S;
+    const wrong = S.rects.findIndex(R => !S.sol.some(Q => this.same(R, Q)));
+    if (wrong >= 0) { Shell.push(); S.rects.splice(wrong, 1); return 'Un patch était mal placé : il a été effacé.'; }
+    // le patch de l'indice qui a le moins de possibilités
+    let best = null, bc = 1e9;
+    for (const Q of S.sol) {
+      if (S.rects.some(R => this.same(R, Q))) continue;
+      const k = this.clues(Q)[0], c = PL.cands(S.n, S.clues, k).filter(R => !S.rects.some(X => this.overlap(X, R))).length;
+      if (c < bc) { bc = c; best = Q; }
+    }
+    if (!best) return null;
+    Shell.push(); S.rects.push(Object.assign({}, best));
+    setTimeout(() => { const d = this.rdivs[this.rdivs.length - 1]; d && d.classList.add('hint'); }, 0);
+    return 'Un patch a été placé.';
+  },
+  tips() {
+    const S = this.S;
+    if (S.rects.some(R => !this.okRect(R) && this.clues(R).length)) return 'Un patch (rayé en rouge) ne respecte pas son indice ou contient plusieurs indices.';
+    if (S.rects.some(R => !this.clues(R).length)) return 'Un patch (en gris) ne contient aucun indice.';
+    let best = null;
+    S.clues.forEach((cl, k) => {
+      if (S.rects.some(R => this.inside(R, cl.i))) return;
+      const c = PL.cands(S.n, S.clues, k).filter(R => !S.rects.some(X => this.overlap(X, R))).length;
+      if (!best || c < best.c) best = { k, c, cl };
+    });
+    if (!best) return '';
+    const lab = best.cl.a ? 'du ' + best.cl.a : 'sans nombre';
+    if (best.c === 0) return 'L’indice ' + lab + ' n’a plus de place : un patch déjà posé le gêne.';
+    if (best.c === 1) return 'L’indice ' + lab + ' n’a plus qu’une seule position possible.';
+    return 'Commence par l’indice ' + lab + ' : il n’a que ' + best.c + ' positions possibles. Les coins et les grands nombres sont souvent les plus faciles.';
+  }
+};
+
+Shell.boot();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
