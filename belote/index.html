@@ -440,7 +440,7 @@ function render(){
  const inGame=G&&G.phase&&G.phase!=='setup';
  $('setup').hidden=!!inGame;$('game').hidden=!inGame;
  $('sMode').value=set.mode;$('sTarget').value=String(set.target);$('sRule').value=set.rule;$('rRule').hidden=set.mode!=='coinche';
- $('ttl').textContent=inGame?(G.set.mode==='coinche'?'Coinche':'Belote'):'Belote et coinche';
+ $('ttl').textContent=(inGame?G.set.mode:set.mode)==='coinche'?'Coinche':'Belote';
  if(!inGame){store();return}
  const h=G.h,T=h.trump;
  $('sA').textContent=G.score[0];$('sB').textContent=G.score[1];$('tgt').textContent='Partie en '+G.set.target;
