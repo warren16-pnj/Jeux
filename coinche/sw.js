@@ -1,5 +1,5 @@
 // Mettre à jour ce numéro à chaque nouvelle version du jeu.
-const CACHE = 'coinche-v5';
+const CACHE = 'coinche-v6';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png','./icon-192.png','./icon-512.png'];
 
 // Installation : on télécharge des copies fraîches (sans passer par le cache du navigateur).

@@ -83,6 +83,11 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--sel);outline-o
 .step b{min-width:28px;text-align:center;font-size:20px}
 .note{font-size:14px;color:var(--mute);margin:10px 0 0}
 [hidden]{display:none!important}
+
+/* Boutons du haut (Mes jeux, Réglages) : même petit rectangle que les jeux LinkedIn */
+h1 a,h1>button{display:inline-flex!important;align-items:center;min-height:36px;padding:0 12px!important;border:0;border-radius:10px!important;background:rgba(255,255,255,.12)!important;color:#e8f1ec!important;font:500 14px system-ui,sans-serif!important;text-decoration:none;white-space:nowrap;cursor:pointer}
+h1 a+button,h1 a+a,h1 button+button{margin-left:8px!important}
+h1 [hidden]{display:none!important}
 </style>
 </head>
 <body>
