@@ -71,6 +71,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 .rc.k{background:light-dark(#1b1f1d,#050807);box-shadow:none;cursor:default}
 .rc.g{color:var(--ink);background:var(--given)}
 .rc.run{background:light-dark(#e6effa,#25323a)}.rc.g.run{background:light-dark(#dde2e3,#2e3c38)}
+.rc.win{background:light-dark(#d6f0df,#20462f)}.rc.g.win{background:light-dark(#c9e8d4,#29513a)}
+.rc.flash{animation:fl 1s ease-out}
+@keyframes fl{0%{box-shadow:inset 0 0 0 100px rgba(46,204,113,.7)}100%{box-shadow:inset 0 0 0 100px rgba(46,204,113,0)}}
 .rc.sel{background:light-dark(#b9d2f3,#365679)!important}
 .rc.ok:not(.g){color:var(--ok)}
 .rc.bad{color:var(--red)!important;background-image:repeating-linear-gradient(45deg,rgba(200,16,46,.22) 0 4px,transparent 4px 9px)}
@@ -360,7 +363,7 @@ const Game = {
   ],
   create(s) { const p = RL.generate(s.n, s.lv); return { n: s.n, black: p.black, sol: p.sol, given: p.given, g: p.given.slice(), notes: new Array(s.n * s.n).fill(0), sel: -1 }; },
   mount(S, root) {
-    this.S = S; const n = S.n; this.P = RL.solver(n, S.black);
+    this.S = S; const n = S.n; this.P = RL.solver(n, S.black); this.done = null;
     const b = el('div', { class: 'rb' }); b.style.gridTemplateColumns = b.style.gridTemplateRows = `repeat(${n},minmax(0,1fr))`;
     this.cells = [];
     for (let i = 0; i < n * n; i++) { const d = el('div', { class: 'rc' + (S.black[i] ? ' k' : S.given[i] ? ' g' : ''), 'data-i': i }); this.cells.push(d); b.append(d); }
@@ -392,6 +395,10 @@ const Game = {
     const good = new Set(), bad = new Set();
     if (lv === 0) for (const i of this.P.W) if (S.g[i] && !S.given[i]) (S.g[i] === S.sol[i] ? good : bad).add(i);
     if (lv === 1) for (const R of runs) if (R.cells.every(i => S.g[i] === S.sol[i])) R.cells.forEach(i => good.add(i));
+    // morceaux complets et justes (Facile et Moyen) : fond vert, avec un éclair quand ils viennent d'être finis
+    const win = new Set(), fresh = new Set(), done = new Set();
+    if (lv < 2) runs.forEach((R, k) => { if (R.cells.every(i => S.g[i] === S.sol[i])) { done.add(k); R.cells.forEach(i => win.add(i)); if (this.done && !this.done.has(k)) R.cells.forEach(i => fresh.add(i)); } });
+    this.done = done;
     const run = new Set(S.sel >= 0 ? runs[H[S.sel]].cells.concat(runs[V[S.sel]].cells) : []);
     this.cells.forEach((d, i) => {
       if (S.black[i]) return;
@@ -399,7 +406,8 @@ const Game = {
       else if (S.notes[i]) d.innerHTML = '<div class="nt">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(v => '<span>' + (S.notes[i] & (1 << v) ? v : '') + '</span>').join('') + '</div>';
       else d.textContent = '';
       d.classList.toggle('sel', i === S.sel); d.classList.toggle('run', run.has(i));
-      d.classList.toggle('bad', bad.has(i)); d.classList.toggle('ok', good.has(i));
+      d.classList.toggle('bad', bad.has(i)); d.classList.toggle('ok', good.has(i)); d.classList.toggle('win', win.has(i));
+      if (fresh.has(i)) { d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); }
     });
     const W = this.P.W;
     if (!Shell.cur.done) $('#info').textContent = W.filter(i => S.g[i]).length + ' / ' + W.length + ' cases';
