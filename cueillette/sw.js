@@ -1,5 +1,5 @@
 // Mettre à jour ce numéro à chaque nouvelle version du jeu.
-const CACHE = 'cueillette-v1';
+const CACHE = 'cueillette-v2';
 const FILES = ['./', './index.html', './three.min.js', './manifest.json', './icon-180.png','./icon-192.png','./icon-512.png'];
 
 // Installation : on télécharge des copies fraîches (sans passer par le cache du navigateur).
