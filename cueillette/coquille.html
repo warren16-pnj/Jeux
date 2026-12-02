@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fff3f6">
+<title>La Cueillette de Lili</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Lili">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff3f6,#1c1216);--ink:light-dark(#3b1d29,#f7e8ee);--card:light-dark(#fff,#2a1b21);--line:light-dark(#f3cdd9,#4a2f39);--muted:light-dark(#8b6372,#c4a3b0);--pill:light-dark(rgba(0,0,0,.06),rgba(255,255,255,.12))}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;min-height:100dvh}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;height:52px}
+.top b{color:#e0305a}.top span{font-weight:700;font-size:19px}
+.pill{display:inline-flex;align-items:center;height:36px;padding:0 12px;border-radius:10px;background:var(--pill);font:500 14px system-ui;color:var(--ink);text-decoration:none}
+main{display:grid;place-items:center;padding:24px 16px}
+form{width:min(360px,100%);display:none;flex-direction:column;align-items:center;gap:12px;padding:24px 20px;border-radius:16px;background:var(--card);border:2px solid var(--line);text-align:center}
+form.on{display:flex}
+img{width:72px;height:72px;border-radius:16px;image-rendering:pixelated}
+h1{margin:0;font-size:24px}
+p{margin:0;color:var(--muted)}
+input{width:100%;height:56px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:700 28px/1 ui-monospace,monospace;letter-spacing:.3em;text-align:center}
+input:focus{outline:3px solid #ff9ec0;outline-offset:1px}
+button{width:100%;min-height:52px;border:0;border-radius:12px;background:#e0305a;color:#fff;font:700 18px system-ui;box-shadow:0 4px 0 #a51d3f}
+button:disabled{opacity:.7}
+#m{min-height:1.4em;color:#e0305a;font-weight:600}
+#w{color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top"><span><b>La Cueillette</b> de Lili</span><a class="pill" href="../">Mes jeux</a></header>
+<main>
+  <p id="w">Chargement…</p>
+  <form id="f" autocomplete="off">
+    <img src="icon-192.png" alt="">
+    <h1>Code d'accès</h1>
+    <p>Ce jeu est privé. Entre le code qu'on t'a donné.</p>
+    <input id="c" type="password" inputmode="numeric" autocomplete="off" maxlength="20" aria-label="Code d'accès">
+    <button id="b">Entrer</button>
+    <p id="m" role="status"></p>
+  </form>
+</main>
+<script>
+{
+const S='__SEL__',V='__IV__',N=__ITER__,D='__DONNEES__',K='cueillette-cle';
+const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+const f=document.getElementById('f'),c=document.getElementById('c'),bt=document.getElementById('b'),m=document.getElementById('m'),w=document.getElementById('w');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+async function decrypt(key){return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(V)},key,b(D)))}
+function launch(html){document.open();document.write(html);document.close()}
+function ask(){w.style.display='none';f.classList.add('on');setTimeout(()=>c.focus(),50)}
+(async()=>{
+ if(!window.crypto||!crypto.subtle){w.textContent="Ce navigateur ne peut pas ouvrir le jeu.";return}
+ let raw=null;try{raw=localStorage.getItem(K)}catch(e){}
+ if(raw){try{const key=await crypto.subtle.importKey('raw',b(raw),'AES-GCM',false,['decrypt']);launch(await decrypt(key));return}catch(e){try{localStorage.removeItem(K)}catch(_){}}}
+ ask();
+})();
+f.addEventListener('submit',async e=>{
+ e.preventDefault();const code=c.value.trim();if(!code)return;
+ bt.disabled=true;bt.textContent='Vérification…';m.textContent='';
+ try{
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b(S),iterations:N,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt']);
+  const html=await decrypt(key);
+  try{localStorage.setItem(K,b64(await crypto.subtle.exportKey('raw',key)))}catch(_){}
+  launch(html);
+ }catch(err){m.textContent='Code incorrect, réessaie.';c.value='';c.focus();bt.disabled=false;bt.textContent='Entrer'}
+});
+}
+</script>
+</body>
+</html>
