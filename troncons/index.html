@@ -167,7 +167,7 @@ const Shell = {
     $('#loseUndo').onclick = () => { $('#loseOv').hidden = true; this.doUndo(); };
     $('#undoB').onclick = () => this.doUndo();
     $('#hintB').onclick = () => this.doHint();
-    $('#clearB').onclick = () => { if (!this.cur || this.cur.done) return; this.push(); this.cur.lost = false; G.clear(); this.running = true; this.changed(); };
+    $('#clearB').onclick = () => { if (!this.cur || this.cur.done || (this.cur.lost && Game.finalLoss)) return; this.push(); this.cur.lost = false; G.clear(); this.running = true; this.changed(); };
     $('#pauseB').onclick = () => this.pause(true);
     $('#unpause').onclick = () => this.pause(false);
     const tipsOn = store.get(G.id + '-tips', false);
@@ -216,9 +216,9 @@ const Shell = {
   pause(on) { this.tick(); this.paused = on; $('#pauseOv').hidden = !on; this.last = Date.now(); },
   save() { if (this.cur) { store.set(Game.id + '-cur', this.cur); store.set(Game.id + '-undo', this.undo.slice(-60)); } },
   push() { this.undo.push(JSON.stringify(Game.snap())); if (this.undo.length > 200) this.undo.shift(); this.updUndo(); },
-  updUndo() { $('#undoB').disabled = !this.undo.length || (this.cur && this.cur.done); },
+  updUndo() { $('#undoB').disabled = !this.undo.length || (this.cur && (this.cur.done || (this.cur.lost && Game.finalLoss))); },
   doUndo() {
-    if (!this.undo.length || this.cur.done) return;
+    if (!this.undo.length || this.cur.done || (this.cur.lost && Game.finalLoss)) return;
     Game.restore(JSON.parse(this.undo.pop()));
     if (this.cur.lost) { this.cur.lost = false; this.running = true; this.last = Date.now(); }
     this.changed(true);
@@ -226,6 +226,7 @@ const Shell = {
   lose(t) {
     this.tick(); this.running = false; this.cur.lost = true;
     $('#loseP').textContent = t || '';
+    $('#loseUndo').hidden = !!Game.finalLoss; this.updUndo();
     setTimeout(() => { if (this.cur.lost) $('#loseOv').hidden = false; }, Game.loseDelay || 700);
     this.save(); this.tips();
   },
@@ -248,7 +249,7 @@ const Shell = {
     if (on) $('#tips').textContent = Game.tips ? Game.tips() : '';
   },
   win() {
-    this.tick(); this.running = false; this.cur.done = true;
+    this.tick(); this.running = false; this.cur.done = true; Game.render();
     const b = store.get(Game.id + '-best', {}), k = this.key(this.cur.s), r = b[k] || { t: null, n: 0 };
     const rec = !this.cur.hints && (r.t == null || this.cur.t < r.t);
     r.n++; if (rec) r.t = this.cur.t;
