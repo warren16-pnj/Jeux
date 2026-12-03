@@ -1,5 +1,5 @@
 // Mettre à jour ce numéro à chaque nouvelle version du jeu.
-const CACHE = 'troncons-v11';
+const CACHE = 'troncons-v12';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png','./icon-192.png','./icon-512.png'];
 
 // Installation : on télécharge des copies fraîches (sans passer par le cache du navigateur).

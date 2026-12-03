@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0e4a34">
@@ -21,7 +21,8 @@
 --line:light-dark(#d9d8cc,#34443c);--red:light-dark(#c8102e,#ff5a6e);--chip:light-dark(#eeede4,#223029);
 --ok:light-dark(#0e7a4c,#4fd39a);--cell:light-dark(#ffffff,#202b26);--given:light-dark(#e9e7dc,#2a3832)}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+body,button,a,label,summary,.seg button,.pad button,.tools button{touch-action:manipulation}
 body{margin:0;background:var(--felt);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;
 min-height:100vh}
 .wrap{max-width:560px;margin:0 auto;padding:max(6px,env(safe-area-inset-top)) max(3vw,10px,env(safe-area-inset-right)) max(48px,env(safe-area-inset-bottom))}
@@ -250,7 +251,7 @@ const Shell = {
     $('#winT').textContent = rec ? 'Nouveau record !' : 'Bravo !';
     $('#winP').textContent = (Game.doneText || 'Grille résolue') + ' en ' + fmt(this.cur.t) + (this.cur.hints ? ' avec ' + this.cur.hints + ' indice' + (this.cur.hints > 1 ? 's' : '') : ' sans indice') + (r.t == null ? '' : '. Meilleur temps sans indice : ' + fmt(r.t)) + '.';
     this.msg((Game.doneText || 'Grille résolue') + ' !', 'good');
-    setTimeout(() => { $('#winOv').hidden = false; }, 450);
+    setTimeout(() => { if (this.cur.done) $('#winOv').hidden = false; }, Game.winDelay || 450);
     this.save(); this.updUndo(); this.tips();
   }
 };
