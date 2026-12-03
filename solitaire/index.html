@@ -76,6 +76,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 .ccard .ck b{font:700 1em "Barlow Condensed",sans-serif;letter-spacing:-.04em}
 .ccard .ck i{font-style:normal;font-size:.85em}
 .ccard .cbig{position:absolute;right:3px;bottom:0;font-size:1.6em;line-height:1}
+.ccard.ghost{z-index:30;box-shadow:0 8px 18px rgba(0,0,0,.45);pointer-events:none;outline:3px solid #ffd166;outline-offset:-1px}
 .ccard.drag{z-index:20;box-shadow:0 8px 18px rgba(0,0,0,.45)}
 .ccard.hint{animation:chl 1s 2}
 @keyframes chl{50%{box-shadow:0 0 0 3px #ffd166}}
@@ -314,6 +315,33 @@ const Cards = {
     }
     board.style.height = maxY + 6 + 'px';
   },
+  // indice : les cartes glissent de leur place vers la destination proposée, puis reviennent
+  showMove(board, from, idx, to, off) {
+    const els = [...board.querySelectorAll(`.ccard[data-pile="${from}"]`)].filter(e => +e.dataset.idx >= idx);
+    if (!els.length) return;
+    const last = [...board.querySelectorAll(`.ccard[data-pile="${to}"]`)].pop(), slot = board.querySelector(`.cslot[data-pile="${to}"]`);
+    const tx = last ? parseFloat(last.style.left) : parseFloat(slot.style.left), ty = last ? parseFloat(last.style.top) + (off || 0) : parseFloat(slot.style.top);
+    const dx = tx - parseFloat(els[0].style.left), dy = ty - parseFloat(els[0].style.top);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    els.forEach(e => {
+      const g = e.cloneNode(true); g.classList.add('ghost'); g.removeAttribute('data-pile'); board.append(g); e.style.visibility = 'hidden';
+      const a = g.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px)`, offset: .42 }, { transform: `translate(${dx}px,${dy}px)`, offset: .62 }, { transform: 'none' }],
+        { duration: reduce ? 1 : 1700, easing: 'ease-in-out' });
+      a.onfinish = a.oncancel = () => { g.remove(); e.style.visibility = ''; };
+    });
+  },
+  pulse(board, pile) { const e = [...board.querySelectorAll(`[data-pile="${pile}"]`)].pop(); if (e) { e.classList.remove('hint'); void e.offsetWidth; e.classList.add('hint'); } },
+  // distribution : la carte du dessus de chaque colonne part de la pioche, l'une après l'autre
+  dealAnim(board, piles, sx, sy) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    piles.forEach((p, k) => {
+      const e = [...board.querySelectorAll(`.ccard[data-pile="${p}"]`)].pop(); if (!e) return;
+      const dx = sx - parseFloat(e.style.left), dy = sy - parseFloat(e.style.top);
+      e.style.zIndex = 10;
+      const a = e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 280, delay: k * 75, easing: 'ease-out', fill: 'backwards' });
+      a.onfinish = () => { e.style.zIndex = ''; };
+    });
+  },
   // écarts verticaux pour qu'une colonne tienne dans la hauteur dispo
   fan(cards, ch, avail) {
     let fd = ch * 0.13, fu = ch * 0.3;
@@ -465,9 +493,9 @@ const Game = {
     piles.push({ id: 'st', x: L.x(0), y: 0, cards: S.st, label: S.st.length ? '' : (KL.canDraw(S) ? '↻' : '✕') });
     piles.push({ id: 'wa', x: L.x(1), y: 0, cards: S.wa, show: S.draw, dx: L.cw * 0.3 });
     for (let k = 0; k < 4; k++) piles.push({ id: 'f' + k, x: L.x(3 + k), y: 0, cards: S.f[k], label: 'A' });
-    this.hits = [];
+    this.hits = []; this.fu = [];
     for (let k = 0; k < 7; k++) {
-      const P = S.t[k], f = Cards.fan(P, L.ch, L.avail);
+      const P = S.t[k], f = Cards.fan(P, L.ch, L.avail); this.fu[k] = f.fu;
       piles.push({ id: 't' + k, x: L.x(k), y: L.ty, cards: P, fan: true, fd: f.fd, fu: f.fu });
       const hgt = P.reduce((a, c, j) => a + (j < P.length - 1 ? (c.up ? f.fu : f.fd) : 0), 0) + L.ch;
       this.hits.push({ id: 't' + k, x: L.x(k), y: L.ty, w: L.cw, h: Math.max(hgt, L.ch) + 30 });
@@ -512,11 +540,10 @@ const Game = {
   hint() {
     const S = this.S, a = KL.advice(S);
     if (!a) return 'Plus aucun coup utile : tu peux annuler des coups ou recommencer la donne.';
-    if (a.draw) { this.tap('st'); return 'Pioche : ' + a.why + '.'; }
+    if (a.draw) { setTimeout(() => Cards.pulse(this.b, 'st'), 0); return 'Touche la pioche : rien d’intéressant sur la table.'; }
     const c = KL.pile(S, a.from)[a.idx];
-    this.play(a.from, a.idx, a.to);
-    setTimeout(() => { const d = [...this.b.querySelectorAll(`.ccard[data-pile="${a.to}"]`)].pop(); d && d.classList.add('hint'); }, 0);
-    return 'Déplace ' + cardName(c) + ' : ça ' + a.why + '.';
+    setTimeout(() => Cards.showMove(this.b, a.from, a.idx, a.to, a.to[0] === 't' ? this.fu[+a.to[1]] : 0), 0);
+    return 'Indice : ' + cardName(c) + ' ici, ça ' + a.why + '. À toi de la déplacer.';
   },
   tips() {
     const S = this.S, a = KL.advice(S);
