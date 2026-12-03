@@ -441,21 +441,84 @@ const SP = {
     for (let j = 0; j < 10; j++) if (SP.canMove(S, i, idx, j)) { const sc = SP.score(S, i, idx, j) + (S.t[j].length ? 0 : -5); if (sc > bs) { bs = sc; best = j; } }
     return best;
   },
-  advice(S) {
-    let best = null;
-    for (let i = 0; i < 10; i++) {
-      const P = S.t[i]; if (!P.length) continue;
-      for (let idx = SP.runStart(S, i); idx < P.length; idx++) for (let j = 0; j < 10; j++) if (SP.canMove(S, i, idx, j)) {
-        const sc = SP.score(S, i, idx, j); if (!best || sc > best.sc) best = { i, idx, j, sc };
+  // --- recherche d'un vrai progrès (évite les allers-retours) ---
+  clone(S) { return { st: S.st, done: S.done.slice(), moves: 0, t: S.t.map(P => P.map(c => ({ s: c.s, r: c.r, up: c.up }))) }; },
+  key(S) { return S.t.map(P => P.map(c => (c.up ? '' : '#') + c.s + '.' + c.r).join(',')).join('|'); },
+  evalS(S) {
+    let down = 0, links = 0, any = 0, empty = 0, runs = 0;
+    for (const P of S.t) {
+      if (!P.length) empty++;
+      let L = 0; for (let k = 0; k < P.length; k++) { if (P[k].up && k && P[k - 1].up && P[k - 1].s === P[k].s && P[k - 1].r === P[k].r + 1) L++; else { runs += L * L; L = 0; } } runs += L * L;
+      for (let k = 0; k < P.length; k++) {
+        if (!P[k].up) { down++; continue; }
+        if (k && P[k - 1].up && P[k - 1].r === P[k].r + 1) { if (P[k - 1].s === P[k].s) links++; else any++; }
       }
     }
-    if (best && best.sc > 0) {
-      const P = S.t[best.i], Q = S.t[best.j], c = P[best.idx];
-      best.why = Q.length && SP.top(Q).s === c.s ? 'rallonge une suite de la même couleur' : best.idx > 0 && !P[best.idx - 1].up ? 'libère une carte cachée' : best.idx === 0 ? 'vide une colonne' : 'prépare la suite';
-      return best;
+    return { v: S.done.length * 10000 - down * 100 + links * 10 + runs * 2 + (S.st.length ? -50 * empty : empty * 6) + any * 4, down, links, empty: S.st.length ? 0 : empty, done: S.done.length };
+  },
+  allMoves(S) {
+    const out = [];
+    for (let i = 0; i < 10; i++) {
+      const P = S.t[i]; if (!P.length) continue;
+      for (let idx = SP.runStart(S, i); idx < P.length; idx++) for (let j = 0; j < 10; j++) {
+        if (!SP.canMove(S, i, idx, j)) continue;
+        if (idx === 0 && !S.t[j].length) continue; // colonne entière vers une colonne vide : inutile
+        out.push([i, idx, j]);
+      }
     }
-    if (S.st.length) return S.t.every(P => P.length) ? { deal: true } : (best || { fill: true });
-    return best ? Object.assign(best, { why: 'est le seul coup possible' }) : null;
+    return out;
+  },
+  apply(S, m) { const T = SP.clone(S); SP.move(T, m[0], m[1], m[2]); T.justDone = []; return T; },
+  why(a, b) {
+    if (b.done > a.done) return 'termine une suite complète';
+    if (b.down < a.down) return 'libère une carte cachée';
+    if (b.empty > a.empty) return 'vide une colonne';
+    if (b.links > a.links) return 'rallonge une suite de la même couleur';
+    return 'prépare la suite';
+  },
+  // premier coup d'une suite de 1 à 3 coups qui améliore vraiment la position
+  progress(S, hist) {
+    const e0 = SP.evalS(S), seen = new Set([SP.key(S), ...(hist || [])]);
+    let best = null;
+    const lvl1 = SP.allMoves(S).map(m => { const T = SP.apply(S, m); return { m, T, k: SP.key(T), e: SP.evalS(T) }; }).filter(x => !seen.has(x.k));
+    for (const x of lvl1) { seen.add(x.k); if (x.e.v > e0.v && (!best || x.e.v > best.e.v)) best = { m: x.m, e: x.e, depth: 1 }; }
+    if (best) return best;
+    let budget = 15000;
+    for (const x of lvl1) {
+      for (const m2 of SP.allMoves(x.T)) {
+        if (--budget < 0) return null;
+        const T2 = SP.apply(x.T, m2), k2 = SP.key(T2); if (seen.has(k2)) continue; seen.add(k2);
+        const e2 = SP.evalS(T2);
+        if (e2.v > e0.v) { if (!best || e2.v > best.e.v) best = { m: x.m, e: e2, depth: 2 }; continue; }
+        for (const m3 of SP.allMoves(T2)) {
+          if (--budget < 0) break;
+          const T3 = SP.apply(T2, m3), k3 = SP.key(T3); if (seen.has(k3)) continue; seen.add(k3);
+          const e3 = SP.evalS(T3);
+          if (e3.v > e0.v && (!best || e3.v > best.e.v)) best = { m: x.m, e: e3, depth: 3 };
+        }
+      }
+    }
+    return best;
+  },
+  advice(S, hist) {
+    const e0 = SP.evalS(S), p = SP.progress(S, hist);
+    if (p) return { i: p.m[0], idx: p.m[1], j: p.m[2], why: p.depth > 1 ? 'prépare un coup qui ' + SP.why(e0, p.e) : SP.why(e0, p.e) };
+    if (S.st.length) {
+      if (S.t.every(P => P.length)) return { deal: true };
+      // il faut remplir les colonnes vides avant de distribuer : la carte la plus utile à poser
+      let best = null; const j = S.t.findIndex(Q => !Q.length);
+      for (let i = 0; i < 10; i++) {
+        const P = S.t[i]; if (P.length < 2) continue;
+        for (let idx = Math.max(1, SP.runStart(S, i)); idx < P.length; idx++) {
+          const sc = (!P[idx - 1].up ? 100 : 0) + (P[idx - 1].up && P[idx - 1].s === P[idx].s && P[idx - 1].r === P[idx].r + 1 ? -30 : 0) + (P[idx].r === 13 ? 20 : 0) - (P.length - idx);
+          if (hist && hist.includes(SP.key(SP.apply(S, [i, idx, j])))) continue;
+          if (!best || sc > best.sc) best = { i, idx, j, sc };
+        }
+      }
+      if (best) return Object.assign(best, { why: 'remplit la colonne vide pour pouvoir distribuer' });
+      return { fill: true };
+    }
+    return null; // bloqué
   }
 };
 if (typeof module !== 'undefined') module.exports = SP;
@@ -471,7 +534,7 @@ const Game = {
   ],
   create(s) { const S = SP.deal(s.lv); S.init = JSON.parse(JSON.stringify({ st: S.st, t: S.t, done: [], moves: 0 })); return S; },
   mount(S, root) {
-    this.S = S; Cards.four = false;
+    this.S = S; Cards.four = false; this.hist = [];
     this.b = el('div'); root.append(this.b);
     Cards.bind(this.b, {
       pick: (p, i) => p[0] === 't' && SP.canPick(this.S, +p.slice(1), i),
@@ -513,7 +576,7 @@ const Game = {
     if (p === 'st') {
       if (!S.st.length) return;
       if (!SP.canDeal(S)) { Shell.msg('Remplis d’abord les colonnes vides.', 'bad'); return; }
-      Shell.push(); SP.dealRow(S); Shell.changed();
+      this.hist.push(SP.key(S)); Shell.push(); SP.dealRow(S); Shell.changed();
       Cards.dealAnim(this.b, [...Array(10).keys()].map(k => 't' + k), (S.st.length / 10) * 5, 0); this.flyDone(800); return;
     }
     if (p[0] !== 't' || idx < 0) return;
@@ -527,7 +590,7 @@ const Game = {
   play(i, idx, j) {
     const S = this.S; if (!SP.canMove(S, i, idx, j)) return false;
     const before = S.done.length;
-    Shell.push(); SP.move(S, i, idx, j); Shell.changed();
+    this.hist.push(SP.key(S)); if (this.hist.length > 400) this.hist.shift(); Shell.push(); SP.move(S, i, idx, j); Shell.changed();
     if (S.done.length > before && !Shell.cur.done) Shell.msg('Suite complète rangée !', 'good');
     this.flyDone();
     return true;
@@ -557,8 +620,8 @@ const Game = {
   restore(x) { Object.assign(this.S, x); },
   clear() { this.restore(JSON.parse(JSON.stringify(this.S.init))); },
   hint() {
-    const S = this.S, a = SP.advice(S);
-    if (!a) return 'Plus aucun coup possible : annule des coups ou recommence la donne.';
+    const S = this.S, a = SP.advice(S, this.hist);
+    if (!a) return 'Tu es bloqué : aucun coup ne fait avancer la partie. Annule quelques coups ou recommence la donne.';
     if (a.deal) { setTimeout(() => Cards.pulse(this.b, 'st'), 0); return 'Rien d’intéressant sur la table : touche la pioche pour distribuer.'; }
     if (a.fill) return 'Remplis les colonnes vides avant de distribuer.';
     const c = S.t[a.i][a.idx];
@@ -566,8 +629,8 @@ const Game = {
     return 'Indice : ' + cardName(c) + ' ici, ça ' + a.why + '. À toi de la déplacer.';
   },
   tips() {
-    const S = this.S, a = SP.advice(S);
-    if (!a) return 'Plus aucun coup possible. Annule quelques coups ou recommence la donne.';
+    const S = this.S, a = SP.advice(S, this.hist);
+    if (!a) return 'Tu es bloqué : aucun coup ne fait avancer la partie. Annule quelques coups ou recommence la donne.';
     if (a.deal) return 'Aucun coup intéressant : distribue une nouvelle rangée avec la pioche.';
     if (a.fill) return 'Il faut remplir les colonnes vides avant de distribuer.';
     return 'Regarde ' + cardName(S.t[a.i][a.idx]) + ' : la déplacer ' + a.why + '.';
