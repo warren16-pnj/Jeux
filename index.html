@@ -10,7 +10,16 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif;min-height:100vh}
 main{max-width:560px;margin:0 auto;padding:48px 16px}
-h1{color:#f4f1e6;font-size:36px;margin:0 0 20px}
+h1{color:#f4f1e6;font-size:36px;margin:0 0 16px}
+.search{position:relative;margin:0 0 16px}
+.search input{width:100%;min-height:48px;border:0;border-radius:14px;padding:0 44px 0 44px;font:16px system-ui,sans-serif;background:var(--pad);color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.18);-webkit-appearance:none;appearance:none}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.search input:focus-visible{outline:3px solid #ff5a6e;outline-offset:2px}
+.search svg{position:absolute;left:14px;top:50%;width:20px;height:20px;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.search button{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--mute);font-size:20px;cursor:pointer}
+.empty{color:#cfe0d6;text-align:center;padding:16px 0}
+.sub{display:none}
+[hidden]{display:none!important}
 a{display:flex;align-items:center;gap:14px;background:var(--pad);color:var(--ink);text-decoration:none;border-radius:16px;padding:14px;box-shadow:0 6px 0 rgba(0,0,0,.18);margin-bottom:12px}
 a img{width:56px;height:56px;border-radius:12px}
 a b{display:block;font-size:19px}a span{color:var(--mute);font-size:15px}
@@ -20,17 +29,48 @@ a:focus-visible{outline:3px solid #ff5a6e;outline-offset:3px}
 <body>
 <main>
 <h1>Mes jeux</h1>
-<a href="coinche/"><img src="coinche/icon-192.png" alt=""><div><b>Compteur de coinche</b><span>Scores de coinche et de belote, annonces comprises</span></div></a>
-<a href="7wonders/"><img src="7wonders/icon-192.png" alt=""><div><b>Score 7 Wonders</b><span>Feuille de score avec calcul des sciences, Leaders et Cities</span></div></a>
-<a href="backgammon/"><img src="backgammon/icon-192.png" alt=""><div><b>Backgammon</b><span>Une partie contre Claude, avec des conseils à chaque coup</span></div></a>
-<a href="poker/"><img src="poker/icon-192.png" alt=""><div><b>Poker</b><span>Texas Hold'em contre des adversaires virtuels, avec conseils</span></div></a>
-<a href="blackjack/"><img src="blackjack/icon-192.png" alt=""><div><b>Blackjack</b><span>Contre le croupier, avec le tableau de stratégie de base</span></div></a>
-<a href="belote/"><img src="belote/icon-192.png" alt=""><div><b>Belote et coinche</b><span>Joue avec Pauline contre deux adversaires, annonces et conseils compris</span></div></a>
-<a href="linkedin/"><img src="linkedin/icon-192.png" alt=""><div><b>Jeux LinkedIn</b><span>Queens, Tango, Zip, Mini Sudoku, Patches et Sumbreak, à volonté</span></div></a>
-<a href="troncons/"><img src="troncons/icon-192.png" alt=""><div><b>Tronçons</b><span>Grille de chiffres coupée par des cases noires : chaque morceau va de 1 à n</span></div></a>
-<a href="demineur/"><img src="demineur/icon-192.png" alt=""><div><b>Démineur</b><span>Facile, moyen ou difficile, le premier coup est toujours sûr</span></div></a>
-<a href="solitaire/"><img src="solitaire/icon-192.png" alt=""><div><b>Solitaire</b><span>Le Klondike classique, pioche 1 ou 3 cartes</span></div></a>
-<a href="spider/"><img src="spider/icon-192.png" alt=""><div><b>Spider</b><span>Le solitaire araignée : 1 couleur, pique et trèfle, ou 4 couleurs</span></div></a>
+<div class="search" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Rechercher un jeu" aria-label="Rechercher un jeu" autocomplete="off" enterkeyhint="search"><button id="qx" type="button" aria-label="Effacer la recherche" hidden>✕</button></div>
+<a href="coinche/" data-k="compteur score cartes belote"><img src="coinche/icon-192.png" alt=""><div><b>Compteur de coinche</b><span>Scores de coinche et de belote, annonces comprises</span></div></a>
+<a href="7wonders/" data-k="score jeu de societe"><img src="7wonders/icon-192.png" alt=""><div><b>Score 7 Wonders</b><span>Feuille de score avec calcul des sciences, Leaders et Cities</span></div></a>
+<a href="backgammon/" data-k="jacquet trictrac des"><img src="backgammon/icon-192.png" alt=""><div><b>Backgammon</b><span>Une partie contre Claude, avec des conseils à chaque coup</span></div></a>
+<a href="poker/" data-k="cartes holdem"><img src="poker/icon-192.png" alt=""><div><b>Poker</b><span>Texas Hold'em contre des adversaires virtuels, avec conseils</span></div></a>
+<a href="blackjack/" data-k="cartes 21 casino"><img src="blackjack/icon-192.png" alt=""><div><b>Blackjack</b><span>Contre le croupier, avec le tableau de stratégie de base</span></div></a>
+<a href="belote/" data-k="cartes coinche"><img src="belote/icon-192.png" alt=""><div><b>Belote et coinche</b><span>Joue avec Pauline contre deux adversaires, annonces et conseils compris</span></div></a>
+<a href="linkedin/" data-k="grilles casse-tete"><img src="linkedin/icon-192.png" alt=""><div><b>Jeux LinkedIn</b><span>Queens, Tango, Zip, Mini Sudoku, Patches et Sumbreak, à volonté</span></div></a>
+<a href="troncons/" data-k="chiffres grille"><img src="troncons/icon-192.png" alt=""><div><b>Tronçons</b><span>Grille de chiffres coupée par des cases noires : chaque morceau va de 1 à n</span></div></a>
+<a href="demineur/" data-k="mines bombes"><img src="demineur/icon-192.png" alt=""><div><b>Démineur</b><span>Facile, moyen ou difficile, le premier coup est toujours sûr</span></div></a>
+<a href="solitaire/" data-k="cartes klondike patience"><img src="solitaire/icon-192.png" alt=""><div><b>Solitaire</b><span>Le Klondike classique, pioche 1 ou 3 cartes</span></div></a>
+<a href="spider/" data-k="cartes solitaire araignee patience"><img src="spider/icon-192.png" alt=""><div><b>Spider</b><span>Le solitaire araignée : 1 couleur, pique et trèfle, ou 4 couleurs</span></div></a>
+<a class="sub" href="linkedin/queens/" data-k="linkedin reines"><img src="linkedin/queens/icon-192.png" alt=""><div><b>Queens</b><span>Jeux LinkedIn · une reine par ligne, colonne et couleur</span></div></a>
+<a class="sub" href="linkedin/tango/" data-k="linkedin lunes"><img src="linkedin/tango/icon-192.png" alt=""><div><b>Tango</b><span>Jeux LinkedIn · soleils et lunes</span></div></a>
+<a class="sub" href="linkedin/zip/" data-k="linkedin chemin"><img src="linkedin/zip/icon-192.png" alt=""><div><b>Zip</b><span>Jeux LinkedIn · un chemin qui relie les numéros</span></div></a>
+<a class="sub" href="linkedin/sudoku/" data-k="linkedin sudoku chiffres"><img src="linkedin/sudoku/icon-192.png" alt=""><div><b>Mini Sudoku</b><span>Jeux LinkedIn · sudoku 6×6</span></div></a>
+<a class="sub" href="linkedin/patches/" data-k="linkedin rectangles"><img src="linkedin/patches/icon-192.png" alt=""><div><b>Patches</b><span>Jeux LinkedIn · rectangles autour des indices</span></div></a>
+<a class="sub" href="linkedin/sumbreak/" data-k="linkedin tuiles somme"><img src="linkedin/sumbreak/icon-192.png" alt=""><div><b>Sumbreak</b><span>Jeux LinkedIn · fusionne les tuiles identiques</span></div></a>
+<p class="empty" id="none" hidden>Aucun jeu trouvé.</p>
 </main>
+<script>
+{
+  const q = document.getElementById('q'), x = document.getElementById('qx'), none = document.getElementById('none');
+  const cards = [...document.querySelectorAll('main > a')];
+  const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const go = () => {
+    const words = norm(q.value).split(/\s+/).filter(Boolean); let n = 0;
+    // d'abord le nom du jeu et ses mots-clés (début de mot), sinon sa description
+    const names = a => norm(a.querySelector('b').textContent + ' ' + (a.dataset.k || '')).split(/[^a-z0-9]+/);
+    const byName = a => words.every(w => names(a).some(t => t.startsWith(w)));
+    const byText = a => words.every(w => norm(a.textContent).includes(w));
+    const test = cards.some(byName) ? byName : byText;
+    for (const a of cards) {
+      const show = words.length ? test(a) : !a.classList.contains('sub');
+      a.style.display = show ? 'flex' : 'none'; if (show) n++;
+    }
+    none.hidden = n > 0; x.hidden = !q.value;
+  };
+  q.addEventListener('input', go);
+  x.addEventListener('click', () => { q.value = ''; go(); q.focus(); });
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') { const f = cards.find(a => a.style.display === 'flex'); if (f && q.value) location.href = f.href; } });
+}
+</script>
 </body>
 </html>
