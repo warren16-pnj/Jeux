@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0e4a34">
+<title>Spider</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Spider">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+:root{color-scheme:light dark;
+--felt:light-dark(#0e4a34,#0a2e21);--felt2:light-dark(#12603f,#0e3d2c);
+--pad:light-dark(#fbfaf5,#18211d);--ink:light-dark(#1b1f1d,#ecefe9);--mute:light-dark(#5d6661,#9aa69f);
+--line:light-dark(#d9d8cc,#34443c);--red:light-dark(#c8102e,#ff5a6e);--chip:light-dark(#eeede4,#223029);
+--ok:light-dark(#0e7a4c,#4fd39a);--cell:light-dark(#ffffff,#202b26);--given:light-dark(#e9e7dc,#2a3832)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+body,button,a,label,summary,.seg button,.pad button,.tools button{touch-action:manipulation}
+body{margin:0;background:var(--felt);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;
+min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:max(6px,env(safe-area-inset-top)) max(3vw,10px,env(safe-area-inset-right)) max(48px,env(safe-area-inset-bottom))}
+h1{font:700 22px/1.1 "Barlow Condensed",sans-serif;color:#f4f1e6;margin:2px 4px 8px;letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+h1 #ttl{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbtn{font:500 14px system-ui,sans-serif;color:#e8f1ec;background:rgba(255,255,255,.12);border:0;border-radius:10px;padding:0 12px;min-height:36px;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer;white-space:nowrap}
+.card{background:var(--pad);border-radius:16px;padding:16px;margin-top:10px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.card h2{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}
+.row{margin-bottom:14px}.lab{font-size:14px;font-weight:600;color:var(--mute);margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:var(--chip);color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--pad)}
+button{font-family:Barlow,sans-serif;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.big{display:block;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--red);color:#fff;font:700 20px "Barlow Condensed",sans-serif;cursor:pointer;margin-top:8px}
+.big.alt{background:var(--chip);color:var(--ink)}
+.bests{font-size:14px;color:var(--mute);margin-top:10px}
+.status{display:flex;align-items:center;gap:10px;color:#f4f1e6;margin:0 4px}
+#timer{font:700 26px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+#info{flex:1;font-size:15px;opacity:.85;text-align:right}
+.mini{min-width:44px;min-height:40px;border:0;border-radius:10px;background:rgba(255,255,255,.12);color:#f4f1e6;font-size:14px;cursor:pointer}
+.boardcard{padding:12px;touch-action:none;user-select:none;-webkit-user-select:none}
+#board{position:relative;margin:0 auto;width:100%}
+.msg:empty{display:none}
+.msg{min-height:22px;text-align:center;font-weight:600;font-size:15px;margin-top:8px;color:var(--mute)}
+.msg.bad{color:var(--red)}.msg.good{color:var(--ok)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tools button{flex:1 1 calc(50% - 8px);min-height:46px;border:0;border-radius:12px;background:var(--pad);color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--pad)}
+.tools button:disabled{opacity:.45}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;color:#f4f1e6;margin:6px 4px 0}
+.chk input{width:22px;height:22px;accent-color:var(--red)}
+.tips{background:var(--pad);border-radius:14px;padding:12px 14px;font-size:15px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.rules summary{font:700 20px "Barlow Condensed",sans-serif;cursor:pointer;min-height:32px}
+.rules p,.rules li{font-size:15px}.rules ul{padding-left:20px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.ov[hidden]{display:none}
+.ovc{background:var(--pad);border-radius:18px;padding:22px;max-width:380px;width:100%;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.2)}
+.ovc h2{font:700 30px "Barlow Condensed",sans-serif;margin:0 0 6px}
+.pad{display:grid;gap:6px;margin-top:12px}
+.pad button{min-height:46px;border:0;border-radius:12px;background:var(--pad);color:var(--ink);font:700 24px "Barlow Condensed",sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.18);cursor:pointer}
+.pad button.sm{font:600 15px Barlow,sans-serif}
+.pad button[aria-pressed=true]{background:var(--ink);color:var(--pad)}
+
+.boardcard{background:light-dark(#1d6b48,#123d2b);padding:8px}
+#board{position:relative}
+.cslot{position:absolute;border-radius:6px;border:1.5px dashed rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.4);font:700 18px "Barlow Condensed",sans-serif}
+.ccard{position:absolute;border-radius:6px;background:#fdfcf7;box-shadow:0 1px 2px rgba(0,0,0,.35);border:1px solid rgba(0,0,0,.25);overflow:hidden;cursor:pointer;touch-action:none}
+.ccard.back{background:#a3192f repeating-linear-gradient(45deg,rgba(255,255,255,.14) 0 3px,transparent 3px 7px);border:2px solid #fdfcf7}
+.ccard .ck{position:absolute;left:3px;top:1px;display:flex;flex-direction:column;align-items:center;line-height:.95}
+.ccard .ck b{font:700 1em "Barlow Condensed",sans-serif;letter-spacing:-.04em}
+.ccard .ck i{font-style:normal;font-size:.85em}
+.ccard .cbig{position:absolute;right:3px;bottom:0;font-size:1.6em;line-height:1}
+.ccard.ghost{z-index:30;box-shadow:0 8px 18px rgba(0,0,0,.45);pointer-events:none;outline:3px solid #ffd166;outline-offset:-1px}
+.ccard.drag{z-index:20;box-shadow:0 8px 18px rgba(0,0,0,.45)}
+.ccard.hint{animation:chl 1s 2}
+@keyframes chl{50%{box-shadow:0 0 0 3px #ffd166}}
+.boardcard .msg{color:#f4f1e6}.boardcard .msg.bad{color:#ffb3bb}
+.cstock{position:absolute;z-index:5;color:#fff;font:700 15px Barlow,sans-serif;text-shadow:0 1px 2px #000;text-align:center;pointer-events:none}
+.fdslot{flex-direction:column;gap:2px;line-height:1;color:#fff}
+.fdslot span{font-size:min(7vw,30px)}
+.fdslot small{font:700 13px Barlow,sans-serif;color:rgba(255,255,255,.85)}
+.fdslot.full{border-style:solid;border-color:#ffd166;background:rgba(255,209,102,.12)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1><span id="ttl">Spider</span><a class="hbtn" href="../">Mes jeux</a><button id="toSetup" class="hbtn" type="button" hidden>Réglages</button></h1>
+
+<section id="setup" class="card">
+<h2>Nouvelle donne</h2>
+<div id="setupRows"></div>
+<button id="start" class="big" type="button">Commencer la partie</button>
+<button id="resume" class="big alt" type="button" hidden>Reprendre la partie en cours</button>
+<div id="bests" class="bests"></div>
+</section>
+
+<section id="play" hidden>
+<div class="status"><span id="timer">0:00</span><span id="info"></span><button id="pauseB" class="mini" type="button" aria-label="Pause">❚❚</button></div>
+<div class="card boardcard"><div id="board"></div><div id="msg" class="msg" aria-live="polite"></div></div>
+<div class="tools">
+
+<button id="undoB" type="button">↶ Annuler</button>
+<button id="hintB" type="button">💡 Indice</button>
+<button id="clearB" type="button">Recommencer</button>
+<button id="newB" type="button">Nouvelle donne</button>
+</div>
+<label class="chk"><input type="checkbox" id="showTips"> Afficher les conseils</label>
+<div id="tips" class="tips" hidden></div>
+</section>
+
+<details class="card rules"><summary>Règles du jeu</summary>
+<ul>
+<li>But : former <b>8 suites complètes</b> du <b>Roi à l'As dans la même couleur</b>. Une suite complète part toute seule en haut à droite.</li>
+<li>On pose une carte sur une carte <b>d'une valeur au-dessus</b>, quelle que soit sa couleur (un 7 sur n'importe quel 8).</li>
+<li>On ne peut déplacer plusieurs cartes ensemble que si elles forment une suite <b>de la même couleur</b>.</li>
+<li>N'importe quelle carte ou suite peut aller dans une colonne vide.</li>
+<li>Touche la <b>pioche</b> (en haut à gauche) pour distribuer une carte sur chaque colonne. Il faut d'abord qu'aucune colonne ne soit vide.</li>
+<li><b>Facile</b> : 1 couleur (♠). <b>Moyen</b> : 2 couleurs (♠ ♣). <b>Difficile</b> : 4 couleurs.</li>
+<li><b>Toucher</b> une carte l'envoie à la meilleure place ; tu peux aussi la <b>faire glisser</b>.</li>
+</ul>
+
+</details>
+</div>
+
+<div id="pauseOv" class="ov" hidden><div class="ovc"><h2>Pause</h2><p>Le chrono est arrêté.</p><button id="unpause" class="big" type="button">Reprendre</button></div></div>
+<div id="winOv" class="ov" hidden><div class="ovc"><h2 id="winT">Bravo !</h2><p id="winP"></p><button id="winNew" class="big" type="button">Nouvelle donne</button><button id="winClose" class="big alt" type="button">Voir les cartes</button></div></div>
+<div id="loseOv" class="ov" hidden><div class="ovc"><h2>Perdu !</h2><p id="loseP"></p><button id="loseUndo" class="big" type="button">↶ Annuler le dernier coup</button><button id="loseNew" class="big alt" type="button">Nouvelle donne</button><button id="loseClose" class="big alt" type="button">Voir les cartes</button></div></div>
+
+<script>
+/* Coquille commune : réglages, chrono, annuler, indices, sauvegarde, victoire. */
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
+};
+function fmt(ms) { const s = Math.floor(ms / 1000), m = Math.floor(s / 60); return m + ':' + String(s % 60).padStart(2, '0'); }
+function el(tag, attrs, kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs) { if (k === 'class') e.className = attrs[k]; else if (k === 'text') e.textContent = attrs[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]); else e.setAttribute(k, attrs[k]); }
+  if (kids) for (const c of kids) e.append(c);
+  return e;
+}
+const Shell = {
+  cur: null, undo: [], last: 0, running: false, paused: false,
+  boot() {
+    const G = Game;
+    this.settings = Object.assign({}, ...G.options.map(o => ({ [o.key]: o.def })), store.get(G.id + '-set', {}));
+    const rows = $('#setupRows');
+    for (const o of G.options) {
+      const seg = el('div', { class: 'seg' });
+      for (const [v, lab] of o.values) {
+        const b = el('button', { type: 'button', text: lab, 'aria-pressed': String(this.settings[o.key] === v) });
+        b.onclick = () => { this.settings[o.key] = v; store.set(G.id + '-set', this.settings); [...seg.children].forEach(x => x.setAttribute('aria-pressed', String(x === b))); this.showBests(); };
+        seg.append(b);
+      }
+      rows.append(el('div', { class: 'row' }, [el('div', { class: 'lab', text: o.label }), seg]));
+    }
+    $('#start').onclick = () => this.newGame();
+    $('#resume').onclick = () => this.resume();
+    $('#toSetup').onclick = () => this.toSetup();
+    $('#newB').onclick = () => this.newGame();
+    $('#winNew').onclick = () => { $('#winOv').hidden = true; this.newGame(); };
+    $('#winClose').onclick = () => { $('#winOv').hidden = true; };
+    $('#loseNew').onclick = () => { $('#loseOv').hidden = true; this.newGame(); };
+    $('#loseClose').onclick = () => { $('#loseOv').hidden = true; };
+    $('#loseUndo').onclick = () => { $('#loseOv').hidden = true; this.doUndo(); };
+    $('#undoB').onclick = () => this.doUndo();
+    $('#hintB').onclick = () => this.doHint();
+    $('#clearB').onclick = () => { if (!this.cur || this.cur.done || (this.cur.lost && Game.finalLoss)) return; this.push(); this.cur.lost = false; G.clear(); this.running = true; this.changed(); };
+    $('#pauseB').onclick = () => this.pause(true);
+    $('#unpause').onclick = () => this.pause(false);
+    const tipsOn = store.get(G.id + '-tips', false);
+    $('#showTips').checked = tipsOn;
+    $('#showTips').onchange = e => { store.set(G.id + '-tips', e.target.checked); this.tips(); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.tick(); this.save(); } else this.last = Date.now(); });
+    setInterval(() => this.tick(), 500);
+    this.cur = store.get(G.id + '-cur', null);
+    if (this.cur && !this.cur.done && this.cur.v === G.version) this.resume(); else this.toSetup();
+  },
+  key(s) { return Game.options.map(o => s[o.key]).join('-'); },
+  label(s) { return Game.options.map(o => (o.values.find(v => v[0] === s[o.key]) || [0, s[o.key]])[1]).join(' · '); },
+  showBests() {
+    const b = store.get(Game.id + '-best', {}), k = this.key(this.settings), r = b[k];
+    $('#bests').textContent = r ? this.label(this.settings) + ' : ' + (r.t == null ? '' : 'meilleur temps ' + fmt(r.t) + ' · ') + r.n + ' grille' + (r.n > 1 ? 's' : '') + ' réussie' + (r.n > 1 ? 's' : '') : '';
+  },
+  toSetup() {
+    this.tick(); this.save(); this.running = false;
+    $('#setup').hidden = false; $('#play').hidden = true; $('#toSetup').hidden = true;
+    $('#resume').hidden = !(this.cur && !this.cur.done);
+    this.showBests();
+  },
+  show() { $('#setup').hidden = true; $('#play').hidden = false; $('#toSetup').hidden = false; window.scrollTo(0, 0); },
+  newGame() {
+    this.show(); $('#board').innerHTML = '<p style="text-align:center;padding:40px 0;color:var(--mute)">Préparation de la grille…</p>';
+    $('#info').textContent = this.label(this.settings);
+    setTimeout(() => {
+      const S = Game.create(Object.assign({}, this.settings));
+      this.cur = { v: Game.version, s: Object.assign({}, this.settings), S, t: 0, hints: 0, done: false };
+      this.undo = []; this.start();
+    }, 30);
+  },
+  resume() { this.show(); this.undo = store.get(Game.id + '-undo', []); this.start(); },
+  start() {
+    $('#info').textContent = this.label(this.cur.s);
+    $('#board').innerHTML = ''; this.msg('');
+    Game.mount(this.cur.S, $('#board'));
+    this.running = !this.cur.done && !this.cur.lost; this.last = Date.now(); this.paused = false;
+    this.updTimer(); this.save(); this.tips(); this.updUndo();
+  },
+  tick() {
+    if (!this.cur || !this.running || this.paused || document.hidden || $('#play').hidden) { this.last = Date.now(); return; }
+    const now = Date.now(); this.cur.t += now - this.last; this.last = now; this.updTimer();
+  },
+  updTimer() { $('#timer').textContent = fmt(this.cur ? this.cur.t : 0); },
+  pause(on) { this.tick(); this.paused = on; $('#pauseOv').hidden = !on; this.last = Date.now(); },
+  save() { if (this.cur) { store.set(Game.id + '-cur', this.cur); store.set(Game.id + '-undo', this.undo.slice(-60)); } },
+  push() { this.undo.push(JSON.stringify(Game.snap())); if (this.undo.length > 200) this.undo.shift(); this.updUndo(); },
+  updUndo() { $('#undoB').disabled = !this.undo.length || (this.cur && (this.cur.done || (this.cur.lost && Game.finalLoss))); },
+  doUndo() {
+    if (!this.undo.length || this.cur.done || (this.cur.lost && Game.finalLoss)) return;
+    Game.restore(JSON.parse(this.undo.pop()));
+    if (this.cur.lost) { this.cur.lost = false; this.running = true; this.last = Date.now(); }
+    this.changed(true);
+  },
+  lose(t) {
+    this.tick(); this.running = false; this.cur.lost = true;
+    $('#loseP').textContent = t || '';
+    $('#loseUndo').hidden = !!Game.finalLoss; this.updUndo();
+    setTimeout(() => { if (this.cur.lost) $('#loseOv').hidden = false; }, Game.loseDelay || 700);
+    this.save(); this.tips();
+  },
+  blocked() { return !this.cur || this.cur.done || this.cur.lost; },
+  doHint() {
+    if (this.blocked()) return;
+    const r = Game.hint();
+    if (r) { this.cur.hints++; this.msg(r, ''); this.changed(true); }
+  },
+  msg(t, c) { const m = $('#msg'); m.textContent = t || ''; m.className = 'msg ' + (c || ''); },
+  changed(keepMsg) {
+    if (!keepMsg) this.msg('');
+    Game.render();
+    if (!this.cur.done && Game.solved()) this.win();
+    this.save(); this.tips(); this.updUndo();
+  },
+  tips() {
+    const on = $('#showTips').checked && this.cur && !this.cur.done && !this.cur.lost;
+    $('#tips').hidden = !on;
+    if (on) $('#tips').textContent = Game.tips ? Game.tips() : '';
+  },
+  win() {
+    this.tick(); this.running = false; this.cur.done = true; Game.render();
+    const b = store.get(Game.id + '-best', {}), k = this.key(this.cur.s), r = b[k] || { t: null, n: 0 };
+    const rec = !this.cur.hints && (r.t == null || this.cur.t < r.t);
+    r.n++; if (rec) r.t = this.cur.t;
+    b[k] = r; store.set(Game.id + '-best', b);
+    $('#winT').textContent = rec ? 'Nouveau record !' : 'Bravo !';
+    $('#winP').textContent = (Game.doneText || 'Grille résolue') + ' en ' + fmt(this.cur.t) + (this.cur.hints ? ' avec ' + this.cur.hints + ' indice' + (this.cur.hints > 1 ? 's' : '') : ' sans indice') + (r.t == null ? '' : '. Meilleur temps sans indice : ' + fmt(r.t)) + '.';
+    this.msg((Game.doneText || 'Grille résolue') + ' !', 'good');
+    setTimeout(() => { if (this.cur.done) $('#winOv').hidden = false; }, Game.winDelay || 450);
+    this.save(); this.updUndo(); this.tips();
+  }
+};
+/* Hasard reproductible pour les tests, sinon Math.random. */
+let rnd = Math.random;
+function ri(n) { return Math.floor(rnd() * n); }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = ri(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+/* Pointeur : appelle down/move/up avec la case sous le doigt (attribut data-i). */
+function pointerCells(root, h) {
+  let active = false, lastI = -1;
+  const cellAt = (x, y) => { const e = document.elementFromPoint(x, y); const c = e && e.closest('[data-i]'); return c && root.contains(c) ? +c.dataset.i : -1; };
+  root.addEventListener('pointerdown', e => { const i = cellAt(e.clientX, e.clientY); if (i < 0) return; active = true; lastI = i; e.preventDefault(); h.down && h.down(i, e); });
+  window.addEventListener('pointermove', e => { if (!active) return; const i = cellAt(e.clientX, e.clientY); if (i >= 0 && i !== lastI) { lastI = i; h.move && h.move(i, e); } });
+  const up = e => { if (!active) return; active = false; h.up && h.up(lastI, e); };
+  window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+}
+
+</script>
+<script>
+/* Cartes à jouer : dessin, mise en page des colonnes, toucher et glisser. */
+const SUITS = ['♠', '♥', '♦', '♣'];
+const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'V', 'D', 'R'];
+const isRed = s => s === 1 || s === 2;
+const Cards = {
+  four: false,
+  color(s) { return this.four ? ['#1b1f1d', '#c8102e', '#1e5fb3', '#1d7a3a'][s] : (isRed(s) ? '#c8102e' : '#1b1f1d'); },
+  html(c) {
+    if (!c.up) return '';
+    const col = this.color(c.s);
+    return `<span class="ck" style="color:${col}"><b>${RANKS[c.r]}</b><i>${SUITS[c.s]}</i></span><span class="cbig" style="color:${col}">${SUITS[c.s]}</span>`;
+  },
+  // board : conteneur ; piles : [{id, x, y, cards:[], fan:true/false}] ; cw, ch
+  draw(board, piles, cw, ch, opts) {
+    board.innerHTML = '';
+    let maxY = 0;
+    for (const P of piles) {
+      const slot = el('div', { class: 'cslot' + (P.label ? ' lab' : ''), 'data-pile': P.id });
+      Object.assign(slot.style, { left: P.x + 'px', top: P.y + 'px', width: cw + 'px', height: ch + 'px' });
+      if (P.label) slot.textContent = P.label;
+      board.append(slot);
+      let y = P.y;
+      const show = P.fan ? P.cards : P.cards.slice(-(P.show || 1));
+      const off0 = P.fan ? 0 : P.cards.length - show.length;
+      show.forEach((c, k) => {
+        const idx = off0 + k;
+        const d = el('div', { class: 'ccard' + (c.up ? '' : ' back') + (P.sel && idx >= P.sel ? ' picked' : ''), 'data-pile': P.id, 'data-idx': idx });
+        Object.assign(d.style, { left: (P.x + (P.dx ? k * P.dx : 0)) + 'px', top: y + 'px', width: cw + 'px', height: ch + 'px', fontSize: Math.max(11, cw * 0.3) + 'px' });
+        d.innerHTML = this.html(c);
+        board.append(d);
+        if (P.fan && k < show.length - 1) y += c.up ? P.fu : P.fd;
+      });
+      maxY = Math.max(maxY, y + ch);
+    }
+    board.style.height = maxY + 6 + 'px';
+  },
+  // indice : les cartes glissent de leur place vers la destination proposée, puis reviennent
+  showMove(board, from, idx, to, off) {
+    const els = [...board.querySelectorAll(`.ccard[data-pile="${from}"]`)].filter(e => +e.dataset.idx >= idx);
+    if (!els.length) return;
+    const last = [...board.querySelectorAll(`.ccard[data-pile="${to}"]`)].pop(), slot = board.querySelector(`.cslot[data-pile="${to}"]`);
+    const tx = last ? parseFloat(last.style.left) : parseFloat(slot.style.left), ty = last ? parseFloat(last.style.top) + (off || 0) : parseFloat(slot.style.top);
+    const dx = tx - parseFloat(els[0].style.left), dy = ty - parseFloat(els[0].style.top);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    els.forEach(e => {
+      const g = e.cloneNode(true); g.classList.add('ghost'); g.removeAttribute('data-pile'); board.append(g); e.style.visibility = 'hidden';
+      const a = g.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px)`, offset: .42 }, { transform: `translate(${dx}px,${dy}px)`, offset: .62 }, { transform: 'none' }],
+        { duration: reduce ? 1 : 1700, easing: 'ease-in-out' });
+      a.onfinish = a.oncancel = () => { g.remove(); e.style.visibility = ''; };
+    });
+  },
+  pulse(board, pile) { const e = [...board.querySelectorAll(`[data-pile="${pile}"]`)].pop(); if (e) { e.classList.remove('hint'); void e.offsetWidth; e.classList.add('hint'); } },
+  // distribution : la carte du dessus de chaque colonne part de la pioche, l'une après l'autre
+  dealAnim(board, piles, sx, sy) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    piles.forEach((p, k) => {
+      const e = [...board.querySelectorAll(`.ccard[data-pile="${p}"]`)].pop(); if (!e) return;
+      const dx = sx - parseFloat(e.style.left), dy = sy - parseFloat(e.style.top);
+      e.style.zIndex = 10;
+      const a = e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 280, delay: k * 75, easing: 'ease-out', fill: 'backwards' });
+      a.onfinish = () => { e.style.zIndex = ''; };
+    });
+  },
+  // écarts verticaux pour qu'une colonne tienne dans la hauteur dispo
+  fan(cards, ch, avail) {
+    let fd = ch * 0.13, fu = ch * 0.3;
+    const nd = cards.filter(c => !c.up).length, nu = Math.max(0, cards.length - nd - 1);
+    const need = nd * fd + nu * fu + ch;
+    if (need > avail) { const k = Math.max(0.25, (avail - ch) / (nd * fd + nu * fu)); fd *= k; fu *= k; }
+    return { fd, fu };
+  },
+  // gestes : h.pick(pile, idx) -> bool ; h.tap(pile, idx) ; h.drop(pile, idx, toPile) ; h.hitPiles() -> [{id, x, y, w, h}]
+  bind(board, h) {
+    let st = null;
+    const pos = e => { const r = board.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    board.addEventListener('pointerdown', e => {
+      if (Shell.blocked()) return;
+      const t = e.target.closest('[data-pile]'); if (!t) return;
+      e.preventDefault();
+      st = { pile: t.dataset.pile, idx: t.dataset.idx === undefined ? -1 : +t.dataset.idx, p0: pos(e), drag: null };
+    });
+    window.addEventListener('pointermove', e => {
+      if (!st) return;
+      const [x, y] = pos(e), [x0, y0] = st.p0;
+      if (!st.drag) {
+        if (Math.hypot(x - x0, y - y0) < 8 || st.idx < 0 || !h.pick(st.pile, st.idx)) return;
+        const els = [...board.querySelectorAll(`.ccard[data-pile="${st.pile}"]`)].filter(c => +c.dataset.idx >= st.idx);
+        if (!els.length) return;
+        st.drag = { els, base: els.map(c => [parseFloat(c.style.left), parseFloat(c.style.top)]) };
+        els.forEach(c => c.classList.add('drag'));
+      }
+      st.drag.els.forEach((c, k) => { c.style.left = st.drag.base[k][0] + x - x0 + 'px'; c.style.top = st.drag.base[k][1] + y - y0 + 'px'; });
+    });
+    const up = e => {
+      if (!st) return;
+      const s = st; st = null;
+      if (!s.drag) { h.tap(s.pile, s.idx); return; }
+      const c0 = s.drag.els[0], cx = parseFloat(c0.style.left) + c0.offsetWidth / 2, cy = parseFloat(c0.style.top) + c0.offsetHeight / 2;
+      let best = null, bd = 1e9;
+      for (const P of h.hitPiles()) {
+        if (P.id === s.pile) continue;
+        const dx = Math.max(P.x - cx, 0, cx - (P.x + P.w)), dy = Math.max(P.y - cy, 0, cy - (P.y + P.h)), d = dx * 3 + dy;
+        if (d < bd && dx < P.w * 0.6) { bd = d; best = P; }
+      }
+      if (!(best && bd < 80 && h.drop(s.pile, s.idx, best.id))) Game.render();
+    };
+    window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  }
+};
+
+/* Spider */
+const SP = {
+  deal(lv) {
+    const suits = [[0], [0, 3], [0, 1, 2, 3]][lv], deck = [];
+    for (let k = 0; k < 8; k++) { const s = suits[k % suits.length]; for (let r = 1; r <= 13; r++) deck.push({ s, r, up: false }); }
+    shuffle(deck);
+    const t = []; for (let i = 0; i < 10; i++) { t.push(deck.splice(0, i < 4 ? 6 : 5)); t[i][t[i].length - 1].up = true; }
+    return { lv, st: deck, t, done: [], moves: 0 };
+  },
+  top: a => a[a.length - 1],
+  canPick(S, i, idx) {
+    const P = S.t[i]; if (idx < 0 || idx >= P.length || !P[idx].up) return false;
+    for (let k = idx; k < P.length - 1; k++) if (P[k + 1].s !== P[k].s || P[k + 1].r !== P[k].r - 1) return false;
+    return true;
+  },
+  canMove(S, i, idx, j) {
+    if (i === j || !SP.canPick(S, i, idx)) return false;
+    const Q = S.t[j]; return !Q.length || SP.top(Q).r === S.t[i][idx].r + 1;
+  },
+  fix(S, j) { // retourne la carte du dessus et range une suite complète
+    const P = S.t[j];
+    if (P.length >= 13) {
+      const run = P.slice(-13);
+      if (run.every((c, k) => c.up && c.s === run[0].s && c.r === 13 - k)) { P.splice(-13); S.done.push(run[0].s); (S.justDone = S.justDone || []).push({ j, s: run[0].s }); }
+    }
+    if (P.length && !SP.top(P).up) SP.top(P).up = true;
+  },
+  move(S, i, idx, j) { S.t[j].push(...S.t[i].splice(idx)); S.moves++; SP.fix(S, i); SP.fix(S, j); },
+  canDeal(S) { return S.st.length > 0 && S.t.every(P => P.length); },
+  dealRow(S) { for (let i = 0; i < 10; i++) { const c = S.st.pop(); c.up = true; S.t[i].push(c); } S.moves++; for (let i = 0; i < 10; i++) SP.fix(S, i); },
+  won(S) { return S.done.length === 8; },
+  runStart(S, i) { const P = S.t[i]; let k = P.length - 1; if (k < 0) return -1; while (k > 0 && SP.canPick(S, i, k - 1)) k--; return k; },
+  score(S, i, idx, j) {
+    const P = S.t[i], Q = S.t[j], c = P[idx];
+    let sc = 0;
+    if (Q.length && SP.top(Q).s === c.s) sc += 50; // rallonge une suite de même couleur
+    if (idx > 0 && !P[idx - 1].up) sc += 40; // libère une carte cachée
+    if (idx === 0) sc += 30; // vide une colonne
+    if (!Q.length) sc -= 25;
+    if (idx > 0 && P[idx - 1].up && P[idx - 1].r === c.r + 1 && P[idx - 1].s === c.s) sc -= 100; // casse une bonne suite
+    if (idx > 0 && P[idx - 1].up && P[idx - 1].r === c.r + 1 && !(Q.length && SP.top(Q).s === c.s)) sc -= 60; // simple déplacement latéral
+    return sc;
+  },
+  target(S, i, idx) {
+    let best = null, bs = -1e9;
+    for (let j = 0; j < 10; j++) if (SP.canMove(S, i, idx, j)) { const sc = SP.score(S, i, idx, j) + (S.t[j].length ? 0 : -5); if (sc > bs) { bs = sc; best = j; } }
+    return best;
+  },
+  advice(S) {
+    let best = null;
+    for (let i = 0; i < 10; i++) {
+      const P = S.t[i]; if (!P.length) continue;
+      for (let idx = SP.runStart(S, i); idx < P.length; idx++) for (let j = 0; j < 10; j++) if (SP.canMove(S, i, idx, j)) {
+        const sc = SP.score(S, i, idx, j); if (!best || sc > best.sc) best = { i, idx, j, sc };
+      }
+    }
+    if (best && best.sc > 0) {
+      const P = S.t[best.i], Q = S.t[best.j], c = P[best.idx];
+      best.why = Q.length && SP.top(Q).s === c.s ? 'rallonge une suite de la même couleur' : best.idx > 0 && !P[best.idx - 1].up ? 'libère une carte cachée' : best.idx === 0 ? 'vide une colonne' : 'prépare la suite';
+      return best;
+    }
+    if (S.st.length) return S.t.every(P => P.length) ? { deal: true } : (best || { fill: true });
+    return best ? Object.assign(best, { why: 'est le seul coup possible' }) : null;
+  }
+};
+if (typeof module !== 'undefined') module.exports = SP;
+
+</script>
+<script>
+const NAMES = ['pique', 'cœur', 'carreau', 'trèfle'];
+const cardName = c => (c.r === 1 ? 'l’As' : c.r === 11 ? 'le Valet' : c.r === 12 ? 'la Dame' : c.r === 13 ? 'le Roi' : 'le ' + c.r) + ' de ' + NAMES[c.s];
+const Game = {
+  id: 'spider', version: 1, doneText: 'Partie gagnée',
+  options: [
+    { key: 'lv', label: 'Difficulté', def: 0, values: [[0, 'Facile (1 couleur)'], [1, 'Moyen (2)'], [2, 'Difficile (4)']] }
+  ],
+  create(s) { const S = SP.deal(s.lv); S.init = JSON.parse(JSON.stringify({ st: S.st, t: S.t, done: [], moves: 0 })); return S; },
+  mount(S, root) {
+    this.S = S; Cards.four = false;
+    this.b = el('div'); root.append(this.b);
+    Cards.bind(this.b, {
+      pick: (p, i) => p[0] === 't' && SP.canPick(this.S, +p.slice(1), i),
+      tap: (p, i) => this.tap(p, i),
+      drop: (p, i, to) => p[0] === 't' && to[0] === 't' && this.play(+p.slice(1), i, +to.slice(1)),
+      hitPiles: () => this.hits
+    });
+    if (!this.rs) { this.rs = true; window.addEventListener('resize', () => this.S && this.render()); }
+    this.render();
+  },
+  render() {
+    const S = this.S, W = this.b.clientWidth || 360, g = 3, cw = (W - 9 * g) / 10, ch = cw * 1.42, ty = ch + 8, x = k => k * (cw + g);
+    this.geo = { cw, ch, ty, x };
+    const avail = Math.max(window.innerHeight * 0.74 - ty - 110, ch * 4), piles = [];
+    const deals = S.st.length / 10;
+    piles.push({ id: 'st', x: 0, y: 0, cards: S.st.slice(0, deals), show: deals, dx: 5, label: deals ? '' : '' });
+    this.hits = []; this.fu = [];
+    for (let k = 0; k < 10; k++) {
+      const P = S.t[k], f = Cards.fan(P, ch, avail); this.fu[k] = f.fu;
+      piles.push({ id: 't' + k, x: x(k), y: ty, cards: P, fan: true, fd: f.fd, fu: f.fu });
+      const h = P.reduce((a, c, j) => a + (j < P.length - 1 ? (c.up ? f.fu : f.fd) : 0), 0) + ch;
+      this.hits.push({ id: 't' + k, x: x(k), y: ty, w: cw, h: Math.max(h, ch) + 30 });
+    }
+    Cards.draw(this.b, piles, cw, ch);
+    // une case par couleur en jeu : symbole et suites rangées / suites à faire
+    const suits = this.suits(), tot = 8 / suits.length;
+    suits.forEach((s, k) => {
+      const d = el('div', { class: 'cslot fdslot' }), n = S.done.filter(x => x === s).length;
+      Object.assign(d.style, { left: x(10 - suits.length + k) + 'px', top: '0px', width: cw + 'px', height: ch + 'px' });
+      d.innerHTML = `<span style="color:${isRed(s) ? '#ff8a96' : '#fff'}">${SUITS[s]}</span><small>${n}/${tot}</small>`;
+      if (n === tot) d.classList.add('full');
+      this.b.append(d);
+    });
+    if (deals) { const n = el('div', { class: 'cstock', text: '×' + deals }); Object.assign(n.style, { left: (deals - 1) * 5 + 'px', top: ch / 2 - 9 + 'px', width: cw + 'px' }); this.b.append(n); }
+    if (Shell.cur && !Shell.cur.done) $('#info').textContent = S.done.length + '/8 suites · ' + S.moves + ' coup' + (S.moves > 1 ? 's' : '');
+  },
+  tap(p, idx) {
+    const S = this.S;
+    if (p === 'st') {
+      if (!S.st.length) return;
+      if (!SP.canDeal(S)) { Shell.msg('Remplis d’abord les colonnes vides.', 'bad'); return; }
+      Shell.push(); SP.dealRow(S); Shell.changed();
+      Cards.dealAnim(this.b, [...Array(10).keys()].map(k => 't' + k), (S.st.length / 10) * 5, 0); this.flyDone(800); return;
+    }
+    if (p[0] !== 't' || idx < 0) return;
+    const i = +p.slice(1);
+    // toucher une carte au milieu d'une suite : on prend depuis cette carte si possible
+    if (!SP.canPick(S, i, idx)) { Shell.msg('Ces cartes ne forment pas une suite de la même couleur.', ''); return; }
+    const j = SP.target(S, i, idx);
+    if (j === null) { Shell.msg('Pas de place pour cette carte.', ''); return; }
+    this.play(i, idx, j);
+  },
+  play(i, idx, j) {
+    const S = this.S; if (!SP.canMove(S, i, idx, j)) return false;
+    const before = S.done.length;
+    Shell.push(); SP.move(S, i, idx, j); Shell.changed();
+    if (S.done.length > before && !Shell.cur.done) Shell.msg('Suite complète rangée !', 'good');
+    this.flyDone();
+    return true;
+  },
+  // une suite complète monte en haut à droite, de l'As au Roi
+  suits() { return [[0], [0, 3], [0, 1, 2, 3]][this.S.lv]; },
+  flyDone(wait) {
+    const S = this.S, list = S.justDone || []; S.justDone = [];
+    if (!list.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const L = this.geo, b = this.b;
+    list.forEach((d, n) => {
+      const P = S.t[d.j], last = [...b.querySelectorAll(`.ccard[data-pile="t${d.j}"]`)].pop();
+      const x0 = L.x(d.j), y0 = last ? parseFloat(last.style.top) + this.fu[d.j] : L.ty;
+      const suits = this.suits(), tx = L.x(10 - suits.length + suits.indexOf(d.s));
+      for (let k = 0; k < 13; k++) {
+        const e = el('div', { class: 'ccard fly' }); e.innerHTML = Cards.html({ s: d.s, r: 13 - k, up: true });
+        Object.assign(e.style, { left: x0 + 'px', top: y0 + k * this.fu[d.j] + 'px', width: L.cw + 'px', height: L.ch + 'px', fontSize: Math.max(11, L.cw * 0.3) + 'px', zIndex: 40 + k });
+        b.append(e);
+        const dx = tx - x0, dy = -(y0 + k * this.fu[d.j]), delay = (wait || 0) + n * 900 + (12 - k) * 55;
+        const a = e.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px)` }], { duration: 380, delay, easing: 'ease-in', fill: 'both' });
+        a.onfinish = () => e.remove();
+      }
+    });
+  },
+  solved() { return SP.won(this.S); },
+  snap() { const S = this.S; return JSON.parse(JSON.stringify({ st: S.st, t: S.t, done: S.done, moves: S.moves })); },
+  restore(x) { Object.assign(this.S, x); },
+  clear() { this.restore(JSON.parse(JSON.stringify(this.S.init))); },
+  hint() {
+    const S = this.S, a = SP.advice(S);
+    if (!a) return 'Plus aucun coup possible : annule des coups ou recommence la donne.';
+    if (a.deal) { setTimeout(() => Cards.pulse(this.b, 'st'), 0); return 'Rien d’intéressant sur la table : touche la pioche pour distribuer.'; }
+    if (a.fill) return 'Remplis les colonnes vides avant de distribuer.';
+    const c = S.t[a.i][a.idx];
+    setTimeout(() => Cards.showMove(this.b, 't' + a.i, a.idx, 't' + a.j, this.fu[a.j]), 0);
+    return 'Indice : ' + cardName(c) + ' ici, ça ' + a.why + '. À toi de la déplacer.';
+  },
+  tips() {
+    const S = this.S, a = SP.advice(S);
+    if (!a) return 'Plus aucun coup possible. Annule quelques coups ou recommence la donne.';
+    if (a.deal) return 'Aucun coup intéressant : distribue une nouvelle rangée avec la pioche.';
+    if (a.fill) return 'Il faut remplir les colonnes vides avant de distribuer.';
+    return 'Regarde ' + cardName(S.t[a.i][a.idx]) + ' : la déplacer ' + a.why + '.';
+  }
+};
+
+Shell.boot();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
