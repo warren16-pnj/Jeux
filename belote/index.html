@@ -444,7 +444,7 @@ function seatHTML(p){const h=G.h,n=h.hands[p].length;
  return`<b>${NAMES[p]}</b><span class="tm">${p===2?'partenaire':'adversaire'}${p===G.dealer?' · donne':''}</span><span class="backs">${'<span></span>'.repeat(n)}</span><span class="bub">${esc(h.say[p]||'')}</span>`}
 function render(){
  const inGame=G&&G.phase&&G.phase!=='setup';
- $('setup').hidden=!!inGame;$('game').hidden=!inGame;$('resumeBtn').hidden=!paused;
+ $('setup').hidden=!!inGame;$('setBtn').hidden=!inGame;$('game').hidden=!inGame;$('resumeBtn').hidden=!paused;
  $('sMode').value=set.mode;$('sTarget').value=String(set.target);$('sRule').value=set.rule;$('rRule').hidden=set.mode!=='coinche';
  $('ttl').textContent=(inGame?G.set.mode:set.mode)==='coinche'?'Coinche':'Belote';
  if(!inGame){store();return}

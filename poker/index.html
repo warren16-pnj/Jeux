@@ -403,7 +403,7 @@ function cardHTML(c,cls){if(c==null)return`<span class="cd empty ${cls||''}"></s
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function badges(i){let b='';if(i===G.dealer)b+='<span class="badge b">D</span>';if(G.phase!=='done'&&G.phase!=='over'){if(i===G.sbI)b+='<span class="badge">PB</span>';if(i===G.bbI)b+='<span class="badge">GB</span>'}return b}
 function render(){
- $('setup').hidden=G&&G.phase!=='setup'?true:false;$('resumeBtn').hidden=!paused;$('game').hidden=!G||G.phase==='setup';
+ $('setup').hidden=G&&G.phase!=='setup'?true:false;$('setBtn').hidden=!(G&&G.phase!=='setup');$('resumeBtn').hidden=!paused;$('game').hidden=!G||G.phase==='setup';
  $('nVal').textContent=set.n;$('sBbs').value=String(set.bbs);$('bbsEq').textContent='soit '+set.bbs*set.sb*2+' jetons chacun';$('sSb').value=String(set.sb);$('sInc').value=String(set.inc);
  if(!G||G.phase==='setup')return;
  $('hInfo').textContent='Main n°'+G.hand;$('bInfo').textContent='Blindes '+G.sb+' / '+G.bb+' jetons (1 GB = '+G.bb+')';
