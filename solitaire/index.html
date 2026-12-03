@@ -118,7 +118,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 <li>Touche la <b>pioche</b> (en haut à gauche) pour retourner des cartes. Quand elle est vide, touche-la pour la reformer.</li>
 <li><b>Facile</b> : on retourne 1 carte, sans limite. <b>Moyen</b> : 3 cartes, sans limite. <b>Difficile</b> : 3 cartes, 3 passages dans la pioche.</li>
 <li><b>Toucher</b> une carte l'envoie à la meilleure place ; tu peux aussi la <b>faire glisser</b>.</li>
-<li>Jeu « 4 couleurs » : ♠ noir, ♥ rouge, ♦ bleu, ♣ vert (les ♦ comptent toujours comme rouges et les ♣ comme noirs).</li>
 <li>Quand toutes les cartes sont retournées, le jeu range tout seul la fin.</li>
 </ul>
 
@@ -441,12 +440,11 @@ const cardName = c => (c.r === 1 ? 'l’As' : c.r === 11 ? 'le Valet' : c.r === 
 const Game = {
   id: 'solitaire', version: 1, doneText: 'Partie gagnée',
   options: [
-    { key: 'lv', label: 'Difficulté', def: 0, values: [[0, 'Facile'], [1, 'Moyen'], [2, 'Difficile']] },
-    { key: 'four', label: 'Jeu de cartes', def: false, values: [[false, '2 couleurs'], [true, '4 couleurs']] }
+    { key: 'lv', label: 'Difficulté', def: 0, values: [[0, 'Facile'], [1, 'Moyen'], [2, 'Difficile']] }
   ],
-  create(s) { const S = KL.deal(s.lv); S.four = s.four; S.init = JSON.parse(JSON.stringify({ st: S.st, wa: S.wa, f: S.f, t: S.t, pass: 1, moves: 0 })); return S; },
+  create(s) { const S = KL.deal(s.lv); S.init = JSON.parse(JSON.stringify({ st: S.st, wa: S.wa, f: S.f, t: S.t, pass: 1, moves: 0 })); return S; },
   mount(S, root) {
-    this.S = S; Cards.four = !!S.four;
+    this.S = S; Cards.four = false;
     this.b = el('div'); root.append(this.b);
     Cards.bind(this.b, {
       pick: (p, i) => KL.canPick(this.S, p, i),
