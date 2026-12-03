@@ -118,6 +118,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 
 <div id="pauseOv" class="ov" hidden><div class="ovc"><h2>Pause</h2><p>Le chrono est arrêté.</p><button id="unpause" class="big" type="button">Reprendre</button></div></div>
 <div id="winOv" class="ov" hidden><div class="ovc"><h2 id="winT">Bravo !</h2><p id="winP"></p><button id="winNew" class="big" type="button">Nouvelle grille</button><button id="winClose" class="big alt" type="button">Voir la grille</button></div></div>
+<div id="loseOv" class="ov" hidden><div class="ovc"><h2>Perdu !</h2><p id="loseP"></p><button id="loseUndo" class="big" type="button">↶ Annuler le dernier coup</button><button id="loseNew" class="big alt" type="button">Nouvelle grille</button><button id="loseClose" class="big alt" type="button">Voir la grille</button></div></div>
 
 <script>
 /* Coquille commune : réglages, chrono, annuler, indices, sauvegarde, victoire. */
@@ -154,9 +155,12 @@ const Shell = {
     $('#newB').onclick = () => this.newGame();
     $('#winNew').onclick = () => { $('#winOv').hidden = true; this.newGame(); };
     $('#winClose').onclick = () => { $('#winOv').hidden = true; };
+    $('#loseNew').onclick = () => { $('#loseOv').hidden = true; this.newGame(); };
+    $('#loseClose').onclick = () => { $('#loseOv').hidden = true; };
+    $('#loseUndo').onclick = () => { $('#loseOv').hidden = true; this.doUndo(); };
     $('#undoB').onclick = () => this.doUndo();
     $('#hintB').onclick = () => this.doHint();
-    $('#clearB').onclick = () => { if (!this.cur || this.cur.done) return; this.push(); G.clear(); this.changed(); };
+    $('#clearB').onclick = () => { if (!this.cur || this.cur.done) return; this.push(); this.cur.lost = false; G.clear(); this.running = true; this.changed(); };
     $('#pauseB').onclick = () => this.pause(true);
     $('#unpause').onclick = () => this.pause(false);
     const tipsOn = store.get(G.id + '-tips', false);
@@ -194,7 +198,7 @@ const Shell = {
     $('#info').textContent = this.label(this.cur.s);
     $('#board').innerHTML = ''; this.msg('');
     Game.mount(this.cur.S, $('#board'));
-    this.running = !this.cur.done; this.last = Date.now(); this.paused = false;
+    this.running = !this.cur.done && !this.cur.lost; this.last = Date.now(); this.paused = false;
     this.updTimer(); this.save(); this.tips(); this.updUndo();
   },
   tick() {
@@ -206,9 +210,21 @@ const Shell = {
   save() { if (this.cur) { store.set(Game.id + '-cur', this.cur); store.set(Game.id + '-undo', this.undo.slice(-60)); } },
   push() { this.undo.push(JSON.stringify(Game.snap())); if (this.undo.length > 200) this.undo.shift(); this.updUndo(); },
   updUndo() { $('#undoB').disabled = !this.undo.length || (this.cur && this.cur.done); },
-  doUndo() { if (!this.undo.length || this.cur.done) return; Game.restore(JSON.parse(this.undo.pop())); this.changed(true); },
+  doUndo() {
+    if (!this.undo.length || this.cur.done) return;
+    Game.restore(JSON.parse(this.undo.pop()));
+    if (this.cur.lost) { this.cur.lost = false; this.running = true; this.last = Date.now(); }
+    this.changed(true);
+  },
+  lose(t) {
+    this.tick(); this.running = false; this.cur.lost = true;
+    $('#loseP').textContent = t || '';
+    setTimeout(() => { if (this.cur.lost) $('#loseOv').hidden = false; }, Game.loseDelay || 700);
+    this.save(); this.tips();
+  },
+  blocked() { return !this.cur || this.cur.done || this.cur.lost; },
   doHint() {
-    if (!this.cur || this.cur.done) return;
+    if (this.blocked()) return;
     const r = Game.hint();
     if (r) { this.cur.hints++; this.msg(r, ''); this.changed(true); }
   },
@@ -220,7 +236,7 @@ const Shell = {
     this.save(); this.tips(); this.updUndo();
   },
   tips() {
-    const on = $('#showTips').checked && this.cur && !this.cur.done;
+    const on = $('#showTips').checked && this.cur && !this.cur.done && !this.cur.lost;
     $('#tips').hidden = !on;
     if (on) $('#tips').textContent = Game.tips ? Game.tips() : '';
   },
@@ -231,8 +247,8 @@ const Shell = {
     r.n++; if (rec) r.t = this.cur.t;
     b[k] = r; store.set(Game.id + '-best', b);
     $('#winT').textContent = rec ? 'Nouveau record !' : 'Bravo !';
-    $('#winP').textContent = 'Grille résolue en ' + fmt(this.cur.t) + (this.cur.hints ? ' avec ' + this.cur.hints + ' indice' + (this.cur.hints > 1 ? 's' : '') : ' sans indice') + (r.t == null ? '' : '. Meilleur temps sans indice : ' + fmt(r.t)) + '.';
-    this.msg('Grille résolue !', 'good');
+    $('#winP').textContent = (Game.doneText || 'Grille résolue') + ' en ' + fmt(this.cur.t) + (this.cur.hints ? ' avec ' + this.cur.hints + ' indice' + (this.cur.hints > 1 ? 's' : '') : ' sans indice') + (r.t == null ? '' : '. Meilleur temps sans indice : ' + fmt(r.t)) + '.';
+    this.msg((Game.doneText || 'Grille résolue') + ' !', 'good');
     setTimeout(() => { $('#winOv').hidden = false; }, 450);
     this.save(); this.updUndo(); this.tips();
   }
@@ -253,6 +269,7 @@ function pointerCells(root, h) {
 
 </script>
 <script>
+
 /* Zip : un seul chemin passe par toutes les cases, en reliant les numéros dans l'ordre. Les murs bloquent le passage. */
 const ZL = {
   nb(n, i) { const r = (i / n) | 0, c = i % n, o = []; if (r) o.push(i - n); if (r < n - 1) o.push(i + n); if (c) o.push(i - 1); if (c < n - 1) o.push(i + 1); return o; },
