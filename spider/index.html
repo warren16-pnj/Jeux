@@ -66,6 +66,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 .pad button{min-height:46px;border:0;border-radius:12px;background:var(--pad);color:var(--ink);font:700 24px "Barlow Condensed",sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.18);cursor:pointer}
 .pad button.sm{font:600 15px Barlow,sans-serif}
 .pad button[aria-pressed=true]{background:var(--ink);color:var(--pad)}
+.ovrow{display:flex;gap:8px}.ovrow>*{flex:1 1 0;font-size:17px}
+a.big{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
 
 .boardcard{background:light-dark(#1d6b48,#123d2b);padding:8px}
 #board{position:relative}
@@ -75,6 +77,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 .ccard .ck{position:absolute;left:3px;top:1px;display:flex;flex-direction:column;align-items:center;line-height:.95}
 .ccard .ck b{font:700 1em "Barlow Condensed",sans-serif;letter-spacing:-.04em}
 .ccard .ck i{font-style:normal;font-size:.85em}
+.ccard .ctr{position:absolute;right:3px;top:1px;font-size:.95em;line-height:1}
 .ccard .cbig{position:absolute;right:3px;bottom:0;font-size:1.6em;line-height:1}
 .ccard.ghost{z-index:30;box-shadow:0 8px 18px rgba(0,0,0,.45);pointer-events:none;outline:3px solid #ffd166;outline-offset:-1px}
 .ccard.drag{z-index:20;box-shadow:0 8px 18px rgba(0,0,0,.45)}
@@ -130,8 +133,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 </div>
 
 <div id="pauseOv" class="ov" hidden><div class="ovc"><h2>Pause</h2><p>Le chrono est arrêté.</p><button id="unpause" class="big" type="button">Reprendre</button></div></div>
-<div id="winOv" class="ov" hidden><div class="ovc"><h2 id="winT">Bravo !</h2><p id="winP"></p><button id="winNew" class="big" type="button">Nouvelle donne</button><button id="winClose" class="big alt" type="button">Voir les cartes</button></div></div>
-<div id="loseOv" class="ov" hidden><div class="ovc"><h2>Perdu !</h2><p id="loseP"></p><button id="loseUndo" class="big" type="button">↶ Annuler le dernier coup</button><button id="loseNew" class="big alt" type="button">Nouvelle donne</button><button id="loseClose" class="big alt" type="button">Voir les cartes</button></div></div>
+<div id="winOv" class="ov" hidden><div class="ovc"><h2 id="winT">Bravo !</h2><p id="winP"></p><button id="winNew" class="big" type="button">Nouvelle donne</button><div class="ovrow"><button id="winSet" class="big alt" type="button">⚙️ Réglages</button><a class="big alt" href="../">Mes jeux</a></div><button id="winClose" class="big alt" type="button">Voir les cartes</button></div></div>
+<div id="loseOv" class="ov" hidden><div class="ovc"><h2>Perdu !</h2><p id="loseP"></p><button id="loseUndo" class="big" type="button">↶ Annuler le dernier coup</button><button id="loseNew" class="big alt" type="button">Nouvelle donne</button><div class="ovrow"><button id="loseSet" class="big alt" type="button">⚙️ Réglages</button><a class="big alt" href="../">Mes jeux</a></div><button id="loseClose" class="big alt" type="button">Voir les cartes</button></div></div>
 
 <script>
 /* Coquille commune : réglages, chrono, annuler, indices, sauvegarde, victoire. */
@@ -168,6 +171,8 @@ const Shell = {
     $('#newB').onclick = () => this.newGame();
     $('#winNew').onclick = () => { $('#winOv').hidden = true; this.newGame(); };
     $('#winClose').onclick = () => { $('#winOv').hidden = true; };
+    $('#winSet').onclick = () => { $('#winOv').hidden = true; this.toSetup(); };
+    $('#loseSet').onclick = () => { $('#loseOv').hidden = true; this.toSetup(); };
     $('#loseNew').onclick = () => { $('#loseOv').hidden = true; this.newGame(); };
     $('#loseClose').onclick = () => { $('#loseOv').hidden = true; };
     $('#loseUndo').onclick = () => { $('#loseOv').hidden = true; this.doUndo(); };
@@ -293,7 +298,7 @@ const Cards = {
   html(c) {
     if (!c.up) return '';
     const col = this.color(c.s);
-    return `<span class="ck" style="color:${col}"><b>${RANKS[c.r]}</b><i>${SUITS[c.s]}</i></span><span class="cbig" style="color:${col}">${SUITS[c.s]}</span>`;
+    return `<span class="ck" style="color:${col}"><b>${RANKS[c.r]}</b><i>${SUITS[c.s]}</i></span><span class="ctr" style="color:${col}">${SUITS[c.s]}</span><span class="cbig" style="color:${col}">${SUITS[c.s]}</span>`;
   },
   // board : conteneur ; piles : [{id, x, y, cards:[], fan:true/false}] ; cw, ch
   draw(board, piles, cw, ch, opts) {

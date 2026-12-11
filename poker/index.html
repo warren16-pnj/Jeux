@@ -85,6 +85,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--sel);outline-o
 [hidden]{display:none!important}
 
 .go.alt{background:transparent;border-color:var(--line);color:var(--ink);margin-top:8px}
+.endrow[hidden]{display:none!important}.endrow{display:flex;gap:8px;margin-top:8px}.endrow>*{flex:1 1 0;margin:0!important;display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
 /* Boutons du haut (Mes jeux, Réglages) : même petit rectangle que les jeux LinkedIn */
 h1 a,h1>button{display:inline-flex!important;align-items:center;min-height:36px;padding:0 12px!important;border:0;border-radius:10px!important;background:rgba(255,255,255,.12)!important;color:#e8f1ec!important;font:500 14px system-ui,sans-serif!important;text-decoration:none;white-space:nowrap;cursor:pointer}
 h1 a+button,h1 a+a,h1 button+button{margin-left:8px!important}
@@ -122,7 +123,9 @@ h1 [hidden]{display:none!important}
     <div class="acts" style="margin-top:0"><button class="raise" id="bRaise" type="button" style="grid-column:1/-1">Relancer à 40</button></div>
    </div>
   </div>
+  <button class="go" id="replay" type="button" hidden>Rejouer</button>
   <button class="go" id="next" type="button" hidden>Main suivante</button>
+  <div class="endrow" id="endrow" hidden><button class="go alt" id="toSet2" type="button">⚙️ Réglages</button><a class="go alt" href="../">Mes jeux</a></div>
   <ul class="log" id="log"></ul>
   <div class="acts" style="grid-template-columns:1fr"><button id="hint" type="button">Masquer les conseils</button></div>
  </section>
@@ -420,7 +423,7 @@ function render(){
  $('meBox').classList.toggle('turn',G.phase==='user');
  const ub=G.phase==='user';
  $('actBox').hidden=!ub;
- $('next').hidden=!(G.phase==='done'||G.phase==='over');
+ $('next').hidden=G.phase!=='done';$('replay').hidden=$('endrow').hidden=G.phase!=='over';
  $('next').textContent=G.phase==='over'?'Nouvelle partie':'Main suivante';
  let msg='';
  if(ub){
@@ -453,6 +456,8 @@ document.querySelector('.pre').addEventListener('click',e=>{const b=e.target.clo
 $('bFold').addEventListener('click',()=>{if(G.phase==='user')act(0,'fold')});
 $('bCall').addEventListener('click',()=>{if(G.phase==='user')act(0,'call')});
 $('bRaise').addEventListener('click',()=>{if(G.phase==='user')act(0,'raise',+$('rz').value)});
+$('replay').addEventListener('click',()=>{G.phase='setup';render();$('start').click()});
+$('toSet2').addEventListener('click',()=>{G.phase='setup';render();window.scrollTo(0,0)});
 $('next').addEventListener('click',()=>{if(G.phase==='over'){G.phase='setup';render()}else if(G.phase==='done')newHand()});
 $('hint').addEventListener('click',()=>{G.hints=!G.hints;render()});
 $('setBtn').addEventListener('click',()=>{if(live())paused=G;G={phase:'setup',hints:G?G.hints!==false:true};render();store()});

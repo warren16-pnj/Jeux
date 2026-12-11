@@ -52,6 +52,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 details p{margin:0 0 10px;font-size:15px;color:var(--mute)}
 details b{color:var(--ink)}
 
+.endrow[hidden]{display:none!important}.endrow{display:flex;gap:8px;margin-top:8px}.endrow>*{flex:1 1 0;min-height:46px;display:flex;align-items:center;justify-content:center;border-radius:10px;font:600 15px system-ui,sans-serif;border:2px solid var(--line);background:transparent;color:var(--ink);text-decoration:none;cursor:pointer}
 /* Boutons du haut (Mes jeux, Réglages) : même petit rectangle que les jeux LinkedIn */
 h1 a,h1>button{display:inline-flex!important;align-items:center;min-height:36px;padding:0 12px!important;border:0;border-radius:10px!important;background:rgba(255,255,255,.12)!important;color:#e8f1ec!important;font:500 14px system-ui,sans-serif!important;text-decoration:none;white-space:nowrap;cursor:pointer}
 h1 a+button,h1 a+a,h1 button+button{margin-left:8px!important}
@@ -76,6 +77,7 @@ h1 [hidden]{display:none!important}
   <button id="hint" type="button">Masquer les conseils</button>
   <button id="new" type="button">Nouvelle partie</button>
  </div>
+ <div class="endrow" id="endrow" hidden><button id="toLvl" type="button">⚙️ Niveau de Claude</button><a href="../">Mes jeux</a></div>
  <div class="legend"><span><i style="background:var(--sel)"></i>pion jouable</span><span><i style="background:var(--ok)"></i>arrivée possible</span><span>* = coup qui frappe</span></div>
 </section>
 <details>
@@ -87,7 +89,7 @@ h1 [hidden]{display:none!important}
  <p><b>Sortie</b> : quand tes 15 pions sont dans les cases 1 à 6, un dé sort un pion de la case de même valeur. Un dé plus grand que ta case la plus haute sort un pion de cette case.</p>
  <p><b>Points</b> : une victoire vaut 1 point, 2 si l'autre n'a sorti aucun pion (gammon), 3 s'il lui reste en plus un pion sur la barre ou dans la zone du gagnant (backgammon).</p>
 </details>
-<details class="lvl" open>
+<details class="lvl" id="lvlBox" open>
  <summary>Niveau et moteur d'analyse</summary>
  <p><label for="level"><b>Niveau de Claude</b></label></p>
  <select id="level"><option value="debutant">Débutant (mes règles simples)</option><option value="fort" selected>Fort (GNU Backgammon, rapide)</option><option value="champion">Champion (GNU Backgammon, réfléchit 2 coups)</option></select>
@@ -339,7 +341,7 @@ function render(){
  $('sU').textContent=G.score[0];$('sC').textContent=G.score[1];
  $('pU').textContent=pu+' cases à parcourir';$('pC').textContent=pc+' cases à parcourir';
  const mb=$('main');
- mb.textContent=G.phase==='move'?(G.seqs.length?'Valider':'Passer'):G.phase==='ai'?'Claude joue…':G.phase==='over'?'Nouvelle partie':'Lancer les dés';
+ $('endrow').hidden=G.phase!=='over';mb.textContent=G.phase==='move'?(G.seqs.length?'Valider':'Passer'):G.phase==='ai'?'Claude joue…':G.phase==='over'?'Nouvelle partie':'Lancer les dés';
  $('hint').textContent=G.hints?'Masquer les conseils':'Afficher les conseils';
  store();
 }
@@ -359,6 +361,7 @@ $('undo').addEventListener('click',()=>{if(G.phase!=='move'){say(G.phase==='ai'?
  G.s=clone(G.start);G.made=[];G.usedVals=[];G.sel=null;say('Tour annulé : rejoue tes dés.');showAdv();autoSel();render()});
 $('hint').addEventListener('click',()=>{G.hints=!G.hints;if(G.phase==='move')showAdv();render()});
 $('new').addEventListener('click',()=>startGame());
+$('toLvl').addEventListener('click',()=>{const d=$('lvlBox');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})});
 if(saved.game&&saved.game.s&&Array.isArray(saved.game.s.p)){
  G={s:saved.game.s,phase:'roll',dice:[],seqs:[],made:[],usedVals:[],sel:null,hints:saved.hints!==false,best:null,start:null,score:saved.score||[0,0]};
  say('Partie reprise. À toi de lancer les dés.');render();

@@ -66,6 +66,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 .pad button{min-height:46px;border:0;border-radius:12px;background:var(--pad);color:var(--ink);font:700 24px "Barlow Condensed",sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.18);cursor:pointer}
 .pad button.sm{font:600 15px Barlow,sans-serif}
 .pad button[aria-pressed=true]{background:var(--ink);color:var(--pad)}
+.ovrow{display:flex;gap:8px}.ovrow>*{flex:1 1 0;font-size:17px}
+a.big{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
 
 .tb{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));aspect-ratio:1;width:100%;gap:0;border:2px solid var(--line);border-radius:8px;overflow:hidden}
 .tc{display:flex;align-items:center;justify-content:center;background:var(--cell);border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer}
@@ -120,8 +122,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 </div>
 
 <div id="pauseOv" class="ov" hidden><div class="ovc"><h2>Pause</h2><p>Le chrono est arrêté.</p><button id="unpause" class="big" type="button">Reprendre</button></div></div>
-<div id="winOv" class="ov" hidden><div class="ovc"><h2 id="winT">Bravo !</h2><p id="winP"></p><button id="winNew" class="big" type="button">Nouvelle grille</button><button id="winClose" class="big alt" type="button">Voir la grille</button></div></div>
-<div id="loseOv" class="ov" hidden><div class="ovc"><h2>Perdu !</h2><p id="loseP"></p><button id="loseUndo" class="big" type="button">↶ Annuler le dernier coup</button><button id="loseNew" class="big alt" type="button">Nouvelle grille</button><button id="loseClose" class="big alt" type="button">Voir la grille</button></div></div>
+<div id="winOv" class="ov" hidden><div class="ovc"><h2 id="winT">Bravo !</h2><p id="winP"></p><button id="winNew" class="big" type="button">Nouvelle grille</button><div class="ovrow"><button id="winSet" class="big alt" type="button">⚙️ Réglages</button><a class="big alt" href="../">Jeux LinkedIn</a></div><button id="winClose" class="big alt" type="button">Voir la grille</button></div></div>
+<div id="loseOv" class="ov" hidden><div class="ovc"><h2>Perdu !</h2><p id="loseP"></p><button id="loseUndo" class="big" type="button">↶ Annuler le dernier coup</button><button id="loseNew" class="big alt" type="button">Nouvelle grille</button><div class="ovrow"><button id="loseSet" class="big alt" type="button">⚙️ Réglages</button><a class="big alt" href="../">Jeux LinkedIn</a></div><button id="loseClose" class="big alt" type="button">Voir la grille</button></div></div>
 
 <script>
 /* Coquille commune : réglages, chrono, annuler, indices, sauvegarde, victoire. */
@@ -158,6 +160,8 @@ const Shell = {
     $('#newB').onclick = () => this.newGame();
     $('#winNew').onclick = () => { $('#winOv').hidden = true; this.newGame(); };
     $('#winClose').onclick = () => { $('#winOv').hidden = true; };
+    $('#winSet').onclick = () => { $('#winOv').hidden = true; this.toSetup(); };
+    $('#loseSet').onclick = () => { $('#loseOv').hidden = true; this.toSetup(); };
     $('#loseNew').onclick = () => { $('#loseOv').hidden = true; this.newGame(); };
     $('#loseClose').onclick = () => { $('#loseOv').hidden = true; };
     $('#loseUndo').onclick = () => { $('#loseOv').hidden = true; this.doUndo(); };
@@ -370,12 +374,17 @@ const Game = {
     root.append(b);
     pointerCells(b, { down: i => {
       if (Shell.cur.done || S.given[i]) return;
-      Shell.push(); this.S.g[i] = (this.S.g[i] + 1) % 3; Shell.changed();
+      this.lastTap = Date.now(); Shell.push(); this.S.g[i] = (this.S.g[i] + 1) % 3; Shell.changed();
     } });
     this.render();
   },
   render() {
-    const S = this.S, bad = TL.bad(S.g, S.signs);
+    const S = this.S;
+    // laisser une seconde au joueur (soleil puis lune) avant de hachurer les erreurs
+    const wait = this.lastTap ? 1200 - (Date.now() - this.lastTap) : 0;
+    clearTimeout(this.badT);
+    const bad = wait > 0 ? { cells: new Set(), bs: new Set() } : TL.bad(S.g, S.signs);
+    if (wait > 0) this.badT = setTimeout(() => this.S === S && this.render(), wait + 20);
     this.cells.forEach((d, i) => { d.innerHTML = S.g[i] === 1 ? SUN : S.g[i] === 2 ? MOON : ''; d.classList.toggle('bad', bad.cells.has(i)); });
     this.sg.forEach((d, k) => d.classList.toggle('bad', bad.bs.has(k)));
     if (!Shell.cur.done) $('#info').textContent = S.g.filter(x => x).length + ' / 36 cases';

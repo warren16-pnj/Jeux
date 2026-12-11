@@ -90,6 +90,7 @@ h1 .hbtn+.hbtn{margin-left:6px}
 #ttl{white-space:nowrap}
 [hidden]{display:none!important}
 
+.endrow[hidden]{display:none!important}.endrow{display:flex;gap:8px;margin:0 0 12px}.endrow>*{flex:1 1 0;margin:0!important;display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
 /* Boutons du haut (Mes jeux, Réglages) : même petit rectangle que les jeux LinkedIn */
 h1 a,h1>button{display:inline-flex!important;align-items:center;min-height:36px;padding:0 12px!important;border:0;border-radius:10px!important;background:rgba(255,255,255,.12)!important;color:#e8f1ec!important;font:500 14px system-ui,sans-serif!important;text-decoration:none;white-space:nowrap;cursor:pointer}
 h1 a+button,h1 a+a,h1 button+button{margin-left:8px!important}
@@ -122,6 +123,7 @@ h1 [hidden]{display:none!important}
  <div class="team b" id="tB"><div class="nm" id="nB"></div><div class="sc" id="sB">0</div><div class="bar"><i id="bB"></i></div></div>
 </div>
 <div class="win" id="win"></div>
+<div class="endrow" id="endrow" hidden><button class="go" id="endSet" type="button">⚙️ Réglages</button><a class="go alt" href="../">Mes jeux</a></div>
 
 <section class="card" id="round">
  <h2>Nouvelle manche <small id="mno"></small></h2>
@@ -243,7 +245,7 @@ function drawAll(){
  $('tA').classList.toggle('lead',a>b);$('tB').classList.toggle('lead',b>a);
  $('ttl').innerHTML=(S.mode==='coinche'?'Coinche':'Belote')+' <small style="font:500 14px Barlow,sans-serif;color:#d9e8de">en '+T+'</small>';
  const w=$('win'),done=Math.max(a,b)>=T&&a!==b;
- w.classList.toggle('on',done);
+ w.classList.toggle('on',done);$('endrow').hidden=!done;
  w.textContent=done?`${S.names[a>b?0:1]} gagne la partie, ${Math.max(a,b)} à ${Math.min(a,b)} !`:'';
  $('cnt').textContent=S.rounds.length?S.rounds.length+' manche'+(S.rounds.length>1?'s':''):'';
  if(!S.rounds.length){$('hist').innerHTML='<div class="empty">Aucune manche pour l’instant.</div>'}
@@ -276,6 +278,7 @@ $('hist').addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)retu
 $('undo').addEventListener('click',()=>{if(S)S.rounds.pop();save();drawAll()});
 $('reset').addEventListener('click',()=>{view='setup';drawAll();window.scrollTo({top:0})});
 $('toSetup').addEventListener('click',()=>{view='setup';drawAll();window.scrollTo({top:0})});
+$('endSet').addEventListener('click',()=>{view='setup';drawAll();window.scrollTo({top:0})});
 $('resumeBtn').addEventListener('click',()=>{if(!S)return;view='game';drawAll();window.scrollTo({top:0})});
 const startNew=()=>{S={names:N.names.slice(),mode:N.mode,target:N.target,rule:N.rule,rounds:[]};R=Object.assign(R,{taker:0,contract:80,mult:1,pts:82,capot:false,belote:-1,ann:[],annTeam:0});save();view='game';drawAll();window.scrollTo({top:0})};
 $('startBtn').addEventListener('click',()=>{const busy=S&&S.rounds.length&&!(Math.max(...totals())>=S.target&&totals()[0]!==totals()[1]);if(busy){$('dlg').classList.add('on');return}startNew()});
