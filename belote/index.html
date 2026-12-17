@@ -429,38 +429,44 @@ function bidAdvice(){
 }
 //UI
 const $=id=>document.getElementById(id);
-// Animation de la distribution : chaque nouvelle carte part du paquet et glisse à sa place ; une carte retournée pivote.
+// Animation de la distribution : pour chaque nouvelle carte, un dos de carte part du paquet et vole jusqu'au joueur ; une carte retournée pivote.
 const DealFX=(()=>{
  const RM=matchMedia('(prefers-reduced-motion: reduce)');
  let mem=new Map(),skip=false,until=0,last=0;
+ const BACK='repeating-linear-gradient(45deg,#7a1222 0 4px,#9b1b2e 4px 8px)';
+ function ghost(r,from,now,len,W,H){
+  const b=r.el.getBoundingClientRect();if(!b.width)return;
+  const g=document.createElement('div');
+  g.style.cssText=`position:fixed;left:${from.x-W/2}px;top:${from.y-H/2}px;width:${W}px;height:${H}px;border-radius:7px;background:${BACK};border:1px solid #5a0d19;box-shadow:0 3px 6px rgba(0,0,0,.35);z-index:1000;pointer-events:none`;
+  document.body.appendChild(g);
+  const dx=b.left+b.width/2-from.x,dy=b.top+b.height/2-from.y;
+  const a=g.animate([{transform:`rotate(${r.rot}deg)`},{transform:`translate(${dx}px,${dy}px) rotate(0deg) scale(${b.width/W},${b.height/H})`}],{duration:len,delay:r.t0-now,easing:'cubic-bezier(.3,.7,.4,1)',fill:'both'});
+  a.onfinish=a.oncancel=()=>g.remove();
+ }
  function run(items,opt){
-  const now=performance.now(),step=opt.step||100,dur=opt.dur||420,next=new Map(),fresh=[];
+  const now=performance.now(),step=opt.step||100,dur=opt.dur||420,W=opt.w||46,H=opt.h||66,next=new Map(),fresh=[];
   for(const it of items){
    if(it.v==null||!it.el)continue;
    const o=mem.get(it.key);let r;
-   if(!o||(o.v!==it.v&&!(o.v>=0&&it.v<0)))fresh.push(r={v:it.v,kind:'deal',order:it.order||0,rot:Math.random()*40-20});
+   if(!o||(o.v!==it.v&&!(o.v>=0&&it.v<0)))fresh.push(r={v:it.v,kind:'deal',order:it.order||0,rot:Math.random()*30-15});
    else if(o.v<0&&it.v>=0)r={v:it.v,kind:'flip',t0:now};
    else r=o;
-   r.el=it.el;next.set(it.key,r);
+   r.el=it.el;r.up=!!it.up&&it.v>=0;next.set(it.key,r);
   }
   fresh.sort((a,b)=>a.order-b.order);
+  const off=skip||RM.matches;
   let base=Math.max(now,last+step);
-  fresh.forEach((r,i)=>{r.t0=skip||RM.matches?-1e9:base+i*step;if(r.t0>last)last=r.t0});
-  const from=opt.from&&opt.from();
+  fresh.forEach((r,i)=>{r.t0=off?-1e9:base+i*step;if(r.t0>last)last=r.t0});
+  const from=!off&&opt.from&&opt.from();
   for(const r of next.values()){
-   if(r.kind==='flip'&&(skip||RM.matches))continue;
-   const len=r.kind==='flip'?320:dur;
-   if(now>=r.t0+len)continue;
-   until=Math.max(until,r.t0+len);
-   let kf;
-   if(r.kind==='flip')kf=[{transform:'perspective(500px) rotateY(90deg)'},{transform:'none'}];
-   else{
-    if(!from)continue;
-    const b=r.el.getBoundingClientRect();if(!b.width)continue;
-    const dx=from.x-(b.left+b.width/2),dy=from.y-(b.top+b.height/2);
-    kf=[{transform:`translate(${dx}px,${dy}px) rotate(${r.rot}deg) scale(.75)`,opacity:0},{opacity:1,offset:.1},{transform:'none',opacity:1}];
-   }
-   r.el.animate(kf,{duration:len,delay:r.t0-now,easing:'cubic-bezier(.25,.8,.35,1)',fill:'backwards'});
+   if(off)continue;
+   if(r.kind==='flip'){if(now<r.t0+320){until=Math.max(until,r.t0+320);r.el.animate([{transform:'perspective(500px) rotateY(90deg)'},{transform:'none'}],{duration:320,easing:'ease-out'})}continue}
+   const end=r.t0+dur;if(now>=end)continue;
+   until=Math.max(until,end);
+   if(!r.flown&&from){r.flown=true;ghost(r,from,now,dur,W,H)}
+   // la vraie carte reste cachée jusqu'à l'arrivée du dos, puis se retourne si elle est visible
+   r.el.animate([{opacity:0},{opacity:0}],{duration:end-now});
+   if(r.up)r.el.animate([{transform:'perspective(500px) rotateY(90deg)'},{transform:'none'}],{duration:220,delay:end-now,easing:'ease-out',fill:'backwards'});
   }
   mem=next;skip=false;
  }
@@ -506,10 +512,10 @@ function render(){
  $('hand').innerHTML=sortHand(h.hands[0].slice(),dT).map(c=>`<button type="button" data-c="${c}" class="${myTurn?(L.includes(c)?'ok':'no'):''} ${c===tip?'tip':''}" aria-label="${esc(cardName(c))}">${cardHTML(c,T)}</button>`).join('');
  {const it=[],ord=(p,k)=>k*4+(p-G.dealer+3)%4;
   for(const p of[1,2,3])$('seat'+p).querySelectorAll('.backs span').forEach((el,k)=>it.push({el,key:G.handNo+'s'+p+'-'+k,v:0,order:ord(p,k)}));
-  $('hand').querySelectorAll('.cd').forEach((el,k)=>{const c=+el.parentNode.dataset.c;it.push({el,key:G.handNo+'m'+c,v:c,order:ord(0,k)})});
-  const t=$('center').querySelector('.pc.mid .cd');if(t)it.push({el:t,key:G.handNo+'t',v:h.turned,order:99});
+  $('hand').querySelectorAll('.cd').forEach((el,k)=>{const c=+el.parentNode.dataset.c;it.push({el,key:G.handNo+'m'+c,v:c,order:ord(0,k),up:true})});
+  const t=$('center').querySelector('.pc.mid .cd');if(t)it.push({el:t,key:G.handNo+'t',v:h.turned,order:99,up:true});
   const d=G.dealer?$('seat'+G.dealer):$('hand');
-  DealFX.run(it,{from:pointOf(d,.5,G.dealer?.5:.6),step:45,dur:380});}
+  DealFX.run(it,{from:pointOf(d,.5,G.dealer?.5:.6),step:70,dur:450});}
  // messages
  let msg='',adv='';
  $('bidbox').hidden=true;$('sumbox').hidden=true;
@@ -554,8 +560,9 @@ function drawSum(){
  b.innerHTML=x;
 }
 H.render=render;
-$('hand').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b||G.phase!=='play'||G.h.cur!==0)return;const c=+b.dataset.c;if(!legal(0).includes(c)){$('msg').textContent='Cette carte n’est pas jouable : il faut fournir, couper ou monter selon les règles.';return}G.tipCache=null;playCard(0,c)});
+$('hand').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b||G.phase!=='play'||G.h.cur!==0||DealFX.wait()>150)return;const c=+b.dataset.c;if(!legal(0).includes(c)){$('msg').textContent='Cette carte n’est pas jouable : il faut fournir, couper ou monter selon les règles.';return}G.tipCache=null;playCard(0,c)});
 $('bidbox').addEventListener('click',e=>{
+ if(DealFX.wait()>150)return;
  const b=e.target.closest('button');if(!b||G.phase!=='bid'||G.h.cur!==0)return;
  if(b.dataset.s!==undefined&&!b.dataset.b){ui.bidSuit=+b.dataset.s;render();return}
  if(b.dataset.v){ui.bidVal=+b.dataset.v;drawBid();return}

@@ -368,7 +368,7 @@ function advice(){
  if(G.board.length){
   const v=best(p.cards.concat(G.board)),cat=Math.floor(v/759375),bc=boardCat(G.board);
   nothing=cat<=bc;
-  if(nothing){const hi=Math.max(...p.cards.map(rk));notes.push('Attention : '+hn.toLowerCase()+', c’est la table, et ça compte pour tout le monde. Ta vraie main, c’est seulement '+(HI[hi]||hi).toLowerCase()+' haut')}
+  if(nothing){const hi=Math.max(...p.cards.map(rk));notes.push('Attention : '+hn.toLowerCase()+', c’est la table, et ça compte pour tout le monde. Ta vraie main, c’est seulement '+String(HI[hi]||hi).toLowerCase()+' haut')}
  }
  if(raisers.length){
   let n=raisers.join(' et ')+(raisers.length>1?' ont relancé':' a relancé')+' : une relance montre en général une main solide';
@@ -394,38 +394,44 @@ function advice(){
 }
 //UI
 const $=id=>document.getElementById(id);
-// Animation de la distribution : chaque nouvelle carte part du paquet et glisse à sa place ; une carte retournée pivote.
+// Animation de la distribution : pour chaque nouvelle carte, un dos de carte part du paquet et vole jusqu'au joueur ; une carte retournée pivote.
 const DealFX=(()=>{
  const RM=matchMedia('(prefers-reduced-motion: reduce)');
  let mem=new Map(),skip=false,until=0,last=0;
+ const BACK='repeating-linear-gradient(45deg,#7a1222 0 4px,#9b1b2e 4px 8px)';
+ function ghost(r,from,now,len,W,H){
+  const b=r.el.getBoundingClientRect();if(!b.width)return;
+  const g=document.createElement('div');
+  g.style.cssText=`position:fixed;left:${from.x-W/2}px;top:${from.y-H/2}px;width:${W}px;height:${H}px;border-radius:7px;background:${BACK};border:1px solid #5a0d19;box-shadow:0 3px 6px rgba(0,0,0,.35);z-index:1000;pointer-events:none`;
+  document.body.appendChild(g);
+  const dx=b.left+b.width/2-from.x,dy=b.top+b.height/2-from.y;
+  const a=g.animate([{transform:`rotate(${r.rot}deg)`},{transform:`translate(${dx}px,${dy}px) rotate(0deg) scale(${b.width/W},${b.height/H})`}],{duration:len,delay:r.t0-now,easing:'cubic-bezier(.3,.7,.4,1)',fill:'both'});
+  a.onfinish=a.oncancel=()=>g.remove();
+ }
  function run(items,opt){
-  const now=performance.now(),step=opt.step||100,dur=opt.dur||420,next=new Map(),fresh=[];
+  const now=performance.now(),step=opt.step||100,dur=opt.dur||420,W=opt.w||46,H=opt.h||66,next=new Map(),fresh=[];
   for(const it of items){
    if(it.v==null||!it.el)continue;
    const o=mem.get(it.key);let r;
-   if(!o||(o.v!==it.v&&!(o.v>=0&&it.v<0)))fresh.push(r={v:it.v,kind:'deal',order:it.order||0,rot:Math.random()*40-20});
+   if(!o||(o.v!==it.v&&!(o.v>=0&&it.v<0)))fresh.push(r={v:it.v,kind:'deal',order:it.order||0,rot:Math.random()*30-15});
    else if(o.v<0&&it.v>=0)r={v:it.v,kind:'flip',t0:now};
    else r=o;
-   r.el=it.el;next.set(it.key,r);
+   r.el=it.el;r.up=!!it.up&&it.v>=0;next.set(it.key,r);
   }
   fresh.sort((a,b)=>a.order-b.order);
+  const off=skip||RM.matches;
   let base=Math.max(now,last+step);
-  fresh.forEach((r,i)=>{r.t0=skip||RM.matches?-1e9:base+i*step;if(r.t0>last)last=r.t0});
-  const from=opt.from&&opt.from();
+  fresh.forEach((r,i)=>{r.t0=off?-1e9:base+i*step;if(r.t0>last)last=r.t0});
+  const from=!off&&opt.from&&opt.from();
   for(const r of next.values()){
-   if(r.kind==='flip'&&(skip||RM.matches))continue;
-   const len=r.kind==='flip'?320:dur;
-   if(now>=r.t0+len)continue;
-   until=Math.max(until,r.t0+len);
-   let kf;
-   if(r.kind==='flip')kf=[{transform:'perspective(500px) rotateY(90deg)'},{transform:'none'}];
-   else{
-    if(!from)continue;
-    const b=r.el.getBoundingClientRect();if(!b.width)continue;
-    const dx=from.x-(b.left+b.width/2),dy=from.y-(b.top+b.height/2);
-    kf=[{transform:`translate(${dx}px,${dy}px) rotate(${r.rot}deg) scale(.75)`,opacity:0},{opacity:1,offset:.1},{transform:'none',opacity:1}];
-   }
-   r.el.animate(kf,{duration:len,delay:r.t0-now,easing:'cubic-bezier(.25,.8,.35,1)',fill:'backwards'});
+   if(off)continue;
+   if(r.kind==='flip'){if(now<r.t0+320){until=Math.max(until,r.t0+320);r.el.animate([{transform:'perspective(500px) rotateY(90deg)'},{transform:'none'}],{duration:320,easing:'ease-out'})}continue}
+   const end=r.t0+dur;if(now>=end)continue;
+   until=Math.max(until,end);
+   if(!r.flown&&from){r.flown=true;ghost(r,from,now,dur,W,H)}
+   // la vraie carte reste cachée jusqu'à l'arrivée du dos, puis se retourne si elle est visible
+   r.el.animate([{opacity:0},{opacity:0}],{duration:end-now});
+   if(r.up)r.el.animate([{transform:'perspective(500px) rotateY(90deg)'},{transform:'none'}],{duration:220,delay:end-now,easing:'ease-out',fill:'backwards'});
   }
   mem=next;skip=false;
  }
@@ -460,9 +466,10 @@ function render(){
  $('myChips').textContent=gb(me.chips);
  {const it=[],n=G.P.length,ord=(i,k)=>k*n+(i-G.dealer-1+2*n)%n;
   [...$('opps').children].forEach((el,k)=>{const i=k+1,p=G.P[i];el.querySelectorAll('.mini .cd').forEach((c,j)=>it.push({el:c,key:G.hand+'p'+i+'-'+j,v:p.show&&!p.folded?p.cards[j]:-1,order:ord(i,j)}))});
-  $('myCards').querySelectorAll('.cd').forEach((c,j)=>it.push({el:c,key:G.hand+'m'+j,v:me.out?null:me.cards[j],order:ord(0,j)}));
-  $('board').querySelectorAll('.cd').forEach((c,k)=>it.push({el:c,key:G.hand+'b'+k,v:G.board[k],order:100+k}));
-  DealFX.run(it,{from:pointOf(document.querySelector('.table'),.5,0),step:110,dur:420});}
+  $('myCards').querySelectorAll('.cd').forEach((c,j)=>it.push({el:c,key:G.hand+'m'+j,v:me.out?null:me.cards[j],order:ord(0,j),up:true}));
+  $('board').querySelectorAll('.cd').forEach((c,k)=>it.push({el:c,key:G.hand+'b'+k,v:G.board[k],order:100+k,up:true}));
+  const dS=G.dealer?$('opps').children[G.dealer-1]:$('meBox');
+  DealFX.run(it,{from:pointOf(dS||document.querySelector('.table'),.5,.5),step:130,dur:450,w:44,h:62});}
  $('mySub').innerHTML=(!me.out?me.chips+' jetons · ':'')+(me.cards.length&&!me.out?esc(handName(me.cards.concat(G.board))):'')+(me.bet?' · ta mise '+gb(me.bet):'')+badges(0);
  $('meBox').classList.toggle('turn',G.phase==='user');
  const ub=G.phase==='user';
@@ -497,9 +504,9 @@ $('rz').addEventListener('input',updRaise);
 document.querySelector('.pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const me=G.P[0],toCall=G.curBet-me.bet,pot=potTotal(),rz=$('rz');
  const f={min:0,half:0.5,pot:1,all:99}[b.dataset.p];let v=b.dataset.p==='min'?+rz.min:b.dataset.p==='all'?+rz.max:G.curBet+Math.round((pot+toCall)*f/G.bb)*G.bb;
  rz.value=Math.max(+rz.min,Math.min(+rz.max,v));updRaise()});
-$('bFold').addEventListener('click',()=>{if(G.phase==='user')act(0,'fold')});
-$('bCall').addEventListener('click',()=>{if(G.phase==='user')act(0,'call')});
-$('bRaise').addEventListener('click',()=>{if(G.phase==='user')act(0,'raise',+$('rz').value)});
+$('bFold').addEventListener('click',()=>{if(G.phase==='user'&&DealFX.wait()<150)act(0,'fold')});
+$('bCall').addEventListener('click',()=>{if(G.phase==='user'&&DealFX.wait()<150)act(0,'call')});
+$('bRaise').addEventListener('click',()=>{if(G.phase==='user'&&DealFX.wait()<150)act(0,'raise',+$('rz').value)});
 $('replay').addEventListener('click',()=>{G.phase='setup';render();$('start').click()});
 $('toSet2').addEventListener('click',()=>{G.phase='setup';render();window.scrollTo(0,0)});
 $('next').addEventListener('click',()=>{if(G.phase==='over'){G.phase='setup';render()}else if(G.phase==='done')newHand()});
