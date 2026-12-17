@@ -134,7 +134,7 @@ h1 [hidden]{display:none!important}
 <script>
 {
 //ENGINE
-const H={render(){},later(f,ms){setTimeout(f,ms)},rnd:Math.random};
+const H={render(){},later(f,ms){setTimeout(f,ms)},rnd:Math.random,wait:()=>0};
 const SUIT=['♠','♥','♦','♣'],RN={11:'V',12:'D',13:'R',14:'A'};
 const PL={2:'deux',3:'trois',4:'quatre',5:'cinq',6:'six',7:'sept',8:'huit',9:'neuf',10:'dix',11:'valets',12:'dames',13:'rois',14:'as'};
 const HI={11:'Valet',12:'Dame',13:'Roi',14:'As'};
@@ -268,7 +268,7 @@ function proceed(){
  if(!G.pending.has(G.cur))G.cur=nextFrom(G.cur,i=>G.pending.has(i));
  if(G.P[G.cur].user){G.phase='user';G.advice=null;H.render();return}
  G.phase='bot';H.render();
- const me=G.cur,gid=G;H.later(()=>{if(G===gid&&G.cur===me&&G.phase==='bot')botAct(me)},650);
+ const me=G.cur,gid=G;H.later(()=>{if(G===gid&&G.cur===me&&G.phase==='bot')botAct(me)},650+H.wait());
 }
 function act(i,type,to){
  const p=G.P[i],toCall=G.curBet-p.bet;
@@ -298,7 +298,7 @@ function nextStreet(){
  say(['','Le flop tombe.','Le turn tombe.','La river tombe.'][G.street]);
  for(const p of G.P)if(!p.folded&&!p.allin&&p.last!=='Couché')p.last='';
  const acts=G.P.map((p,i)=>i).filter(canAct);
- if(acts.length<2){G.pending=new Set();for(const p of G.P)if(!p.folded)p.show=true;G.phase='runout';H.render();const gid=G;H.later(()=>{if(G===gid)proceed()},900);return}
+ if(acts.length<2){G.pending=new Set();for(const p of G.P)if(!p.folded)p.show=true;G.phase='runout';H.render();const gid=G;H.later(()=>{if(G===gid)proceed()},900+H.wait());return}
  G.pending=new Set(acts);
  G.cur=nextFrom(G.dealer,i=>G.pending.has(i));
  proceed();
@@ -394,6 +394,45 @@ function advice(){
 }
 //UI
 const $=id=>document.getElementById(id);
+// Animation de la distribution : chaque nouvelle carte part du paquet et glisse à sa place ; une carte retournée pivote.
+const DealFX=(()=>{
+ const RM=matchMedia('(prefers-reduced-motion: reduce)');
+ let mem=new Map(),skip=false,until=0,last=0;
+ function run(items,opt){
+  const now=performance.now(),step=opt.step||100,dur=opt.dur||420,next=new Map(),fresh=[];
+  for(const it of items){
+   if(it.v==null||!it.el)continue;
+   const o=mem.get(it.key);let r;
+   if(!o||(o.v!==it.v&&!(o.v>=0&&it.v<0)))fresh.push(r={v:it.v,kind:'deal',order:it.order||0,rot:Math.random()*40-20});
+   else if(o.v<0&&it.v>=0)r={v:it.v,kind:'flip',t0:now};
+   else r=o;
+   r.el=it.el;next.set(it.key,r);
+  }
+  fresh.sort((a,b)=>a.order-b.order);
+  let base=Math.max(now,last+step);
+  fresh.forEach((r,i)=>{r.t0=skip||RM.matches?-1e9:base+i*step;if(r.t0>last)last=r.t0});
+  const from=opt.from&&opt.from();
+  for(const r of next.values()){
+   if(r.kind==='flip'&&(skip||RM.matches))continue;
+   const len=r.kind==='flip'?320:dur;
+   if(now>=r.t0+len)continue;
+   until=Math.max(until,r.t0+len);
+   let kf;
+   if(r.kind==='flip')kf=[{transform:'perspective(500px) rotateY(90deg)'},{transform:'none'}];
+   else{
+    if(!from)continue;
+    const b=r.el.getBoundingClientRect();if(!b.width)continue;
+    const dx=from.x-(b.left+b.width/2),dy=from.y-(b.top+b.height/2);
+    kf=[{transform:`translate(${dx}px,${dy}px) rotate(${r.rot}deg) scale(.75)`,opacity:0},{opacity:1,offset:.1},{transform:'none',opacity:1}];
+   }
+   r.el.animate(kf,{duration:len,delay:r.t0-now,easing:'cubic-bezier(.25,.8,.35,1)',fill:'backwards'});
+  }
+  mem=next;skip=false;
+ }
+ return{run,wait:()=>Math.max(0,until-performance.now()),skip(){skip=true}};
+})();
+const pointOf=(el,fx,fy)=>()=>{const b=el.getBoundingClientRect();return{x:b.left+b.width*fx,y:b.top+b.height*fy}};
+H.wait=DealFX.wait;
 const KEY='poker-v1';
 let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 let set=Object.assign({n:4,bbs:50,sb:10,inc:10},saved.set||{});if(!set.bbs)set.bbs=50;
@@ -419,6 +458,11 @@ function render(){
  const me=G.P[0];
  $('myCards').innerHTML=me.cards.length&&!me.out?me.cards.map(c=>cardHTML(c,'lg')).join(''):cardHTML(null,'lg')+cardHTML(null,'lg');
  $('myChips').textContent=gb(me.chips);
+ {const it=[],n=G.P.length,ord=(i,k)=>k*n+(i-G.dealer-1+2*n)%n;
+  [...$('opps').children].forEach((el,k)=>{const i=k+1,p=G.P[i];el.querySelectorAll('.mini .cd').forEach((c,j)=>it.push({el:c,key:G.hand+'p'+i+'-'+j,v:p.show&&!p.folded?p.cards[j]:-1,order:ord(i,j)}))});
+  $('myCards').querySelectorAll('.cd').forEach((c,j)=>it.push({el:c,key:G.hand+'m'+j,v:me.out?null:me.cards[j],order:ord(0,j)}));
+  $('board').querySelectorAll('.cd').forEach((c,k)=>it.push({el:c,key:G.hand+'b'+k,v:G.board[k],order:100+k}));
+  DealFX.run(it,{from:pointOf(document.querySelector('.table'),.5,0),step:110,dur:420});}
  $('mySub').innerHTML=(!me.out?me.chips+' jetons · ':'')+(me.cards.length&&!me.out?esc(handName(me.cards.concat(G.board))):'')+(me.bet?' · ta mise '+gb(me.bet):'')+badges(0);
  $('meBox').classList.toggle('turn',G.phase==='user');
  const ub=G.phase==='user';
@@ -461,7 +505,7 @@ $('toSet2').addEventListener('click',()=>{G.phase='setup';render();window.scroll
 $('next').addEventListener('click',()=>{if(G.phase==='over'){G.phase='setup';render()}else if(G.phase==='done')newHand()});
 $('hint').addEventListener('click',()=>{G.hints=!G.hints;render()});
 $('setBtn').addEventListener('click',()=>{if(live())paused=G;G={phase:'setup',hints:G?G.hints!==false:true};render();store()});
-function resumeGame(src){G=JSON.parse(JSON.stringify(src,enc),dec);paused=null;if(G.phase==='bot'||G.phase==='runout'||G.phase==='bet')proceed();else render()}
+function resumeGame(src){G=JSON.parse(JSON.stringify(src,enc),dec);paused=null;DealFX.skip();if(G.phase==='bot'||G.phase==='runout'||G.phase==='bet')proceed();else render()}
 $('resumeBtn').addEventListener('click',()=>{if(paused)resumeGame(paused)});
 $('nMinus').addEventListener('click',()=>{set.n=Math.max(2,set.n-1);render()});
 $('nPlus').addEventListener('click',()=>{set.n=Math.min(8,set.n+1);render()});

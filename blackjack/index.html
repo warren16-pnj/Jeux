@@ -125,6 +125,44 @@ h1 [hidden]{display:none!important}
 <script>
 {
 const $=id=>document.getElementById(id);
+// Animation de la distribution : chaque nouvelle carte part du paquet et glisse à sa place ; une carte retournée pivote.
+const DealFX=(()=>{
+ const RM=matchMedia('(prefers-reduced-motion: reduce)');
+ let mem=new Map(),skip=false,until=0,last=0;
+ function run(items,opt){
+  const now=performance.now(),step=opt.step||100,dur=opt.dur||420,next=new Map(),fresh=[];
+  for(const it of items){
+   if(it.v==null||!it.el)continue;
+   const o=mem.get(it.key);let r;
+   if(!o||(o.v!==it.v&&!(o.v>=0&&it.v<0)))fresh.push(r={v:it.v,kind:'deal',order:it.order||0,rot:Math.random()*40-20});
+   else if(o.v<0&&it.v>=0)r={v:it.v,kind:'flip',t0:now};
+   else r=o;
+   r.el=it.el;next.set(it.key,r);
+  }
+  fresh.sort((a,b)=>a.order-b.order);
+  let base=Math.max(now,last+step);
+  fresh.forEach((r,i)=>{r.t0=skip||RM.matches?-1e9:base+i*step;if(r.t0>last)last=r.t0});
+  const from=opt.from&&opt.from();
+  for(const r of next.values()){
+   if(r.kind==='flip'&&(skip||RM.matches))continue;
+   const len=r.kind==='flip'?320:dur;
+   if(now>=r.t0+len)continue;
+   until=Math.max(until,r.t0+len);
+   let kf;
+   if(r.kind==='flip')kf=[{transform:'perspective(500px) rotateY(90deg)'},{transform:'none'}];
+   else{
+    if(!from)continue;
+    const b=r.el.getBoundingClientRect();if(!b.width)continue;
+    const dx=from.x-(b.left+b.width/2),dy=from.y-(b.top+b.height/2);
+    kf=[{transform:`translate(${dx}px,${dy}px) rotate(${r.rot}deg) scale(.75)`,opacity:0},{opacity:1,offset:.1},{transform:'none',opacity:1}];
+   }
+   r.el.animate(kf,{duration:len,delay:r.t0-now,easing:'cubic-bezier(.25,.8,.35,1)',fill:'backwards'});
+  }
+  mem=next;skip=false;
+ }
+ return{run,wait:()=>Math.max(0,until-performance.now()),skip(){skip=true}};
+})();
+const pointOf=(el,fx,fy)=>()=>{const b=el.getBoundingClientRect();return{x:b.left+b.width*fx,y:b.top+b.height*fy}};
 const SUIT=['♠','♥','♦','♣'],RN={11:'V',12:'D',13:'R',14:'A'};
 const COLS=['2','3','4','5','6','7','8','9','10','A'];
 const HARD={17:'SSSSSSSSSS',16:'SSSSSHHHHH',15:'SSSSSHHHHH',14:'SSSSSHHHHH',13:'SSSSSHHHHH',12:'HHSSSHHHHH',11:'DDDDDDDDDH',10:'DDDDDDDDHH',9:'HDDDDHHHHH',8:'HHHHHHHHHH'};
@@ -187,6 +225,11 @@ function render(){
   $('hands').innerHTML=R.hands.map((h,i)=>{const{t,soft}=total(h.cards);
    return`<div class="hand ${phase==='play'&&i===R.cur?'on':''}"><div class="lbl">${R.hands.length>1?'Main '+(i+1)+' · ':''}<b>${t}${soft&&t<21?' souple':''}</b> · mise ${h.bet}</div><div class="cards">${h.cards.map(cardHTML).join('')}</div><div class="res">${h.res||''}</div></div>`}).join('');
  }else{$('dealer').innerHTML='';$('dTot').textContent='';$('hands').innerHTML=''}
+ if(R){const it=[],hide=phase==='play';
+  [...$('dealer').children].forEach((el,i)=>it.push({el,key:S.hands+'d'+i,v:i===1&&hide?-1:R.dealer[i],order:i*2+1}));
+  [...$('hands').children].forEach((hd,hi)=>[...hd.querySelectorAll('.cd')].forEach((el,ci)=>it.push({el,key:S.hands+'h'+hi+'-'+ci,v:R.hands[hi].cards[ci],order:ci*2})));
+  DealFX.run(it,{from:pointOf(document.querySelector('.table'),.88,.05),step:200,dur:420});
+ }
  $('playBox').hidden=phase!=='play';$('betBox').hidden=phase==='play';
  $('deal').textContent=phase==='done'?'Rejouer ('+S.bet+')':'Distribuer';
  let st=null;
@@ -221,7 +264,7 @@ function deal(){
 }
 function check(k){const h=R.hands[R.cur],st=strat(h);S.dec++;if(st.a===k){S.ok++;R.fb='Bien joué, c’est ce que dit le tableau.'}else R.fb='Le tableau conseillait plutôt : <b>'+NAME[st.a]+'</b> ('+sitText(h)+').'}
 function action(k){
- if(phase!=='play')return;const h=R.hands[R.cur];
+ if(phase!=='play'||DealFX.wait()>150)return;const h=R.hands[R.cur];
  if(k==='D'&&!canDouble(h)){say(h.cards.length>2?'On ne peut doubler qu’avec deux cartes.':h.splitAces?'Pas de double sur des as séparés.':'Pas assez de jetons pour doubler.');return}
  if(k==='P'&&!canSplit(h)){say(h.cards.length!==2||val(h.cards[0])!==val(h.cards[1])?'On ne peut séparer que deux cartes de même valeur.':R.hands.length>=4?'Maximum 4 mains.':h.splitAces?'Pas de nouvelle séparation sur des as.':'Pas assez de jetons pour séparer.');return}
  check(k);
